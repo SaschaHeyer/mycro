@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-11-28","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-11-29","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -1171,6 +1171,94 @@ function orderWeight(b){
   var med=ownTypicalDryG(b); var per=orderWeightFit(b.dryG, b.blocks, med);
   return per==null ? null : {per:per, med:med};
 }
+/* ---- A harvest weight typed in the wrong unit (I190) ----
+   A farm logging in kg typed 38 and 144 meaning grams: one block "picked" 38 kg and an 8-block run
+   144 kg. Both sat in the log for three days, in the BE, the weekly pick table and every total,
+   until the grower spotted them while sorting and corrected them by hand. Rules:
+   (a) a flush is implausible when it weighs more than twice the dry substrate the run grew on
+       (one flush at over 200% biological efficiency). With no dry weight on the run, more than ten
+       times the grower's own median flush (needs 5 of their own flushes, never the seeded examples);
+   (b) the reading offered back is the same number in grams (and, in lb, in ounces), and only when
+       that reading is itself under the ceiling, so we never suggest a second impossible number;
+   (c) never a gate: the form still saves what was typed, the card only says so (I127 (f));
+   (d) a weight already saved says so on the card, with the existing per-flush editor (I168). */
+var FLUSH_MAX_BE = 2;
+var OZ = 28.349523125;
+function ownFlushMedianG(skip){
+  var v=[];
+  state.batches.forEach(function(x){ if(x===skip || isSeededBatch(x)) return;
+    (Array.isArray(x.flushes)?x.flushes:[]).forEach(function(g){ if(g>0) v.push(g); }); });
+  if(v.length<5) return null;                                            // (a)
+  v.sort(function(a,c){ return a-c; });
+  var m=Math.floor(v.length/2);
+  return v.length%2 ? v[m] : (v[m-1]+v[m])/2;
+}
+function flushCeiling(b){
+  var dry=(b.dryG>0 && b.blocks>0) ? b.dryG*b.blocks : 0;
+  if(dry>0) return {g:FLUSH_MAX_BE*dry, dry:dry};
+  var med=ownFlushMedianG(b);
+  return med ? {g:10*med, med:med} : null;
+}
+// g = the flush in grams as it would be saved; typed = the number as it reads in the page's unit.
+function flushSlipFor(b, g, typed){
+  if(!b || isSeededBatch(b) || !(g>0)) return null;
+  var cap=flushCeiling(b);
+  if(!cap || g<=cap.g) return null;                                      // (a)
+  var alts=[{g:typed, word:'g'}];
+  if(unit==='lb') alts.push({g:typed*OZ, word:'oz'});
+  alts=alts.filter(function(a){ return a.g>0 && a.g<=cap.g; });          // (b)
+  return {g:g, cap:cap, alts:alts};
+}
+function savedFlushSlip(b){
+  if(!b || b.stage!=='harvested' || !Array.isArray(b.flushes)) return null;
+  for(var i=0;i<b.flushes.length;i++){
+    var g=b.flushes[i];
+    var typed=+(unit==='lb' ? g/LB : g/1000).toFixed(3);
+    var sl=flushSlipFor(b, g, typed);
+    if(sl){ sl.i=i; sl.n=b.flushes.length; return sl; }
+  }
+  return null;
+}
+function slipReason(sl){
+  return sl.cap.dry
+    ? 'more than twice the '+fmtWt(sl.cap.dry)+' of dry substrate this run grew on, which no flush weighs'
+    : 'more than ten times your usual flush of about '+fmtWt(sl.cap.med);
+}
+function fmtSlipAlt(a){ return a.word==='g' ? (+a.g.toFixed(1))+' g' : (+(a.g/OZ).toFixed(2))+' oz'; }
+function slipHintHtml(sl){
+  return '⚖ '+fmtWt(sl.g)+' is '+slipReason(sl)+'.'+
+    (sl.alts.length ? ' Did you mean '+sl.alts.map(function(a){
+      return '<button class="mini solid flushSlipUse" type="button" data-g="'+a.g+'">'+fmtSlipAlt(a)+'</button>'; }).join(' or ')+'?' : '')+
+    ' <span class="muted">It saves as typed if that is right.</span>';
+}
+var slipShown={};
+function paintFlushSlip(input){
+  var form=input.closest && input.closest('form.yieldForm'); if(!form) return;
+  var label=input.closest('label'); var el=label && label.nextElementSibling;
+  if(!el || !el.classList.contains('flushSlip')) return;
+  var b=find(form.getAttribute('data-id'));
+  var v=parseFloat(input.value);
+  var sl = (b && isFinite(v)) ? flushSlipFor(b, gFromInput(v), v) : null;
+  if(!sl){ el.style.display='none'; el.innerHTML=''; return; }
+  el.innerHTML=slipHintHtml(sl); el.style.display='block';
+  var key=b.id+':'+(form.classList.contains('flushEdit')?'edit':'add');
+  if(!slipShown[key]){ slipShown[key]=1;
+    if(window.track) try{ track('growlog_flush_slip',{mode:form.classList.contains('flushEdit')?'edit':'add', alt:sl.alts.length}); }catch(_){} }
+}
+function paintFlushSlips(){
+  [].forEach.call(document.querySelectorAll('form.yieldForm #yieldInput, form.yieldForm .flushInput'), paintFlushSlip);
+}
+document.addEventListener('input',function(e){
+  var t=e.target; if(t && (t.id==='yieldInput' || (t.classList && t.classList.contains('flushInput')))) paintFlushSlip(t);
+});
+document.addEventListener('click',function(e){
+  var btn=e.target && e.target.closest && e.target.closest('.flushSlipUse'); if(!btn) return;
+  var el=btn.closest('.flushSlip'); var label=el && el.previousElementSibling;
+  var input=label && label.querySelector('#yieldInput, .flushInput'); if(!input) return;
+  input.value=flushInputValue(+btn.getAttribute('data-g'));
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  if(window.track) try{ track('growlog_flush_slip_fix',{}); }catch(_){}
+});
 function parentSpLabel(ps){ return ps.name || SPECIES[ps.species].label; }
 function parentCodeOf(b){
   var c=cultureOf(b.parentId); if(c) return c.code;
@@ -2430,9 +2518,10 @@ function actionsHtml(b){
     var n=(b.flushes||[]).length;
     var lbl = 'Fresh yield — flush '+(n+1)+' ('+unit+')';
     var btn = n?'Add flush':'Save harvest';
-    return '<form class="yieldForm" onsubmit="return saveYield(event,\''+b.id+'\')">'+
+    return '<form class="yieldForm" data-id="'+esc(b.id)+'" onsubmit="return saveYield(event,\''+b.id+'\')">'+
       '<label class="yl">'+lbl+' '+
       '<input id="yieldInput" type="number" step="any" min="0" autocomplete="off" required></label>'+
+      '<span class="hint flushSlip" style="display:none"></span>'+
       '<label class="yl">Picked on '+
       '<input id="yieldDate" type="date" value="'+today()+'" min="'+esc(b.inoculatedOn)+'" max="'+today()+'"></label>'+
       '<button class="mini solid" type="submit">'+btn+'</button>'+
@@ -2569,6 +2658,14 @@ function batchHtml(b){
       '<button class="mini solid" type="button" data-act="wtfix" data-id="'+b.id+'">Make it '+fmtWt(ow.per)+' per block</button> '+
       '<button class="mini" type="button" data-act="edit" data-id="'+b.id+'">Edit the batch</button></div>';
   }
+  var sf = savedFlushSlip(b);                                            // (I190)
+  if(sf){
+    culLine += '<div class="culline fslip"><b class="culbad">⚠ '+(sf.n>1?'Flush '+(sf.i+1)+' reads ':'The harvest reads ')+fmtWt(sf.g)+', '+slipReason(sf)+'.</b> '+
+      (sf.alts.length ? 'If it was typed in '+sf.alts.map(function(a){ return a.word==='g'?'grams':'ounces'; }).join(' or ')+', it was '+
+        sf.alts.map(function(a){ return fmtSlipAlt(a); }).join(' or ')+'. ' : '')+
+      'Biological efficiency, the weekly pick and every total count it as it reads now. '+
+      '<button class="mini solid" type="button" data-act="edityield" data-id="'+b.id+'">Correct the '+(sf.n>1?'weights':'weight')+'</button></div>';
+  }
   var kids = childBatches(b);
   if(kids.length){
     var kb = kids.reduce(function(a,x){ return a+(x.blocks||0); },0);
@@ -2611,6 +2708,7 @@ function paint(){
   renderDelivery();
   renderNameHint();
   renderBatchList();
+  paintFlushSlips();
   if(editingYieldId){ var yi=$('yieldInput'); if(yi) yi.focus(); }
 }
 
@@ -2774,11 +2872,12 @@ function addBatch(e){
 function flushInputValue(g){ return String(+(unit==='lb' ? g/LB : g/1000).toFixed(3)); }
 function flushEditHtml(b){
   var fl=Array.isArray(b.flushes)&&b.flushes.length ? b.flushes : [b.yieldG||0];
-  return '<form class="yieldForm flushEdit" oninput="this.querySelector(\'.flushInput\').setCustomValidity(\'\')" onsubmit="return saveFlushEdit(event,\''+b.id+'\')">'+
+  return '<form class="yieldForm flushEdit" data-id="'+esc(b.id)+'" oninput="this.querySelector(\'.flushInput\').setCustomValidity(\'\')" onsubmit="return saveFlushEdit(event,\''+b.id+'\')">'+
     fl.map(function(g,i){
       return '<label class="yl">'+(fl.length>1?'Flush '+(i+1):'Fresh yield')+' ('+unit+') '+
         '<input'+(i===0?' id="yieldInput"':'')+' class="flushInput" type="number" step="any" min="0" autocomplete="off" value="'+flushInputValue(g)+'">'+
-        ' <input class="flushDate" type="date" aria-label="Day '+(fl.length>1?'flush '+(i+1):'this')+' was picked" value="'+(flushDay(b,i)||'')+'" max="'+today()+'"></label>';
+        ' <input class="flushDate" type="date" aria-label="Day '+(fl.length>1?'flush '+(i+1):'this')+' was picked" value="'+(flushDay(b,i)||'')+'" max="'+today()+'"></label>'+
+        '<span class="hint flushSlip" style="display:none"></span>';
     }).join('')+
     '<button class="mini solid" type="submit">Save</button>'+
     '<button class="mini ghosty" type="button" data-act="cancelYield">Cancel</button>'+
@@ -4264,6 +4363,7 @@ table.strain td.pub{color:var(--muted);white-space:nowrap}
 .culline{font-size:.85rem;color:var(--muted);margin:0 0 8px;padding:0 4px}
 .culline code{background:var(--surface-2);border-radius:6px;padding:1px 6px;font-size:.82rem}
 .culline .culbad{color:#9a3417}
+.yieldForm .flushSlip{flex-basis:100%;color:#a14b00;margin:2px 0 4px}
 .costline{font-size:.85rem;color:var(--muted);margin:0 0 8px;padding:0 4px}
 .costline b{color:var(--ink)}
 .costForm input[type=number]{width:104px}
