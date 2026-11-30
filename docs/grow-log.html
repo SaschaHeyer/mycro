@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-11-29","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-11-30","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -423,7 +423,8 @@
           <span class="hint">Who the spawn or culture came from. Your lost bags are counted per source, so a bad batch of spawn shows up. Leave it blank for spawn from a batch in this log, or from a culture whose source names a supplier: it takes that source.</span></div>
         <div class="field"><label>Batch number <span class="hint">(optional)</span></label>
           <input id="f-code" type="text" maxlength="24" placeholder="e.g. SHI-24-07" autocomplete="off">
-          <span class="hint">Your own lot code. Goes on the delivery label a buyer keeps.</span></div>
+          <span class="hint">Your own lot code. Goes on the delivery label a buyer keeps.</span>
+          <span id="codeHint" class="namehint lothint" style="display:none"></span></div>
         <div class="field"><label>Notes <span class="hint">(optional)</span></label>
           <input id="f-notes" type="text" maxlength="120" placeholder="strain, substrate, room…" autocomplete="off"></div>
       </div>
@@ -922,6 +923,46 @@ function parentBatchOf(b){
   return (p && p.id!==b.id) ? p : null;
 }
 function batchCode(b){ return (b.code && String(b.code).trim()) || b.name; }
+/* Two runs that answer to the same name or batch number (I191). A farm had two pearl runs
+   named and coded BO-NS-07 for three weeks: both labelled, a harvest logged on the wrong
+   one and corrected by hand, and the rename that fixed it put BO-NS-06 on two runs. The
+   batch number is what a buyer's delivery label carries, so a shared one sends a recall to
+   the wrong bags. Rules:
+   (a) a name and a batch number are the same kind of handle: a run named X clashes with a
+       run whose batch number is X (labels print one or the other);
+   (b) compared trimmed and case-folded, never by id;
+   (c) seeded examples never clash; on a CARD a lost run never clashes either (nothing of it
+       reaches a bench or a buyer), but a form still says the name is taken;
+   (d) display only: it never renames, never refuses a save. */
+function lotKeys(b){
+  var k=[], n=String((b&&b.name)||'').trim().toLowerCase(), c=String((b&&b.code)||'').trim().toLowerCase();
+  if(n) k.push(n);
+  if(c && c!==n) k.push(c);
+  return k;
+}
+function lotTwins(b){
+  if(!b || isSeededBatch(b) || b.stage==='contaminated') return [];
+  var keys=lotKeys(b); if(!keys.length) return [];
+  return state.batches.filter(function(o){
+    if(!o || o===b || o.id===b.id || isSeededBatch(o) || o.stage==='contaminated') return false;
+    return lotKeys(o).some(function(k){ return keys.indexOf(k)>=0; });
+  });
+}
+function lotShared(b,o){             // the handle the two share, spelled as it is on b
+  var n=String(b.name||'').trim(), c=String(b.code||'').trim(), ok=lotKeys(o);
+  if(c && ok.indexOf(c.toLowerCase())>=0) return c;
+  return n;
+}
+function lotClashFor(typed, selfId){ // a form: which other run already answers to this?
+  var t=String(typed||'').trim().toLowerCase(); if(!t) return null;
+  var hit=null;
+  state.batches.some(function(o){
+    if(!o || o.id===selfId || isSeededBatch(o)) return false;
+    if(lotKeys(o).indexOf(t)>=0){ hit=o; return true; }
+    return false;
+  });
+  return hit;
+}
 // True if `candidate` sits somewhere below `ancestorId` (or is it).
 function descendsFrom(candidate, ancestorId){
   var cur=candidate, guard=0;
@@ -2356,12 +2397,44 @@ function editFormHtml(b){
     '<label class="yl" style="min-width:170px">Spawn source<input id="editSupplier" type="text" maxlength="40" list="supplierList" value="'+esc(b.supplier||'')+'" placeholder="'+esc(!b.supplier && supplierOf(b) ? supplierOf(b)+(supplierParent(b) ? ' (from its parent)' : ' (from its culture\'s source)') : 'optional')+'" autocomplete="off"></label>'+
     '<label class="yl">Generation<input id="editGen" type="number" step="1" min="0" max="99" inputmode="numeric" value="'+(MycroGen.clean(b.gen)==null?'':MycroGen.clean(b.gen))+'" placeholder="'+(genDerived(b)!=null ? genDerived(b)+' (from its culture)' : 'optional')+'" autocomplete="off"></label>'+
     '<label class="yl" style="min-width:200px">Notes<input id="editNotes" type="text" maxlength="120" value="'+esc(b.notes||'')+'" autocomplete="off"></label>'+
+    '<div id="editLotHint" class="edithint lothint" style="flex-basis:100%;font-size:.85rem;'+(editLotHintText(b.id)?'':'display:none')+'">'+editLotHintText(b.id)+'</div>'+
     (isActive(b) && b.blocks>1
       ? '<div class="edithint" style="flex-basis:100%;font-size:.85rem;color:var(--muted)">Lost a bag, or some are ahead of the rest? Use <b>✂ Split off bags</b> instead, so the lost ones count in your contamination rate.</div>'
       : '')+
     '<button class="mini solid" type="submit">Save details</button>'+
     '<button class="mini ghosty" type="button" data-act="cancelEdit">Cancel</button></form>';
 }
+/* What the edit form says while a name or batch number is typed (I191). Reads the form's
+   own fields when it is open, else the record, so the hint is right on first paint. */
+function editLotHintText(id){
+  var b=find(id); if(!b) return '';
+  var nm=$('editName') ? $('editName').value : b.name, cd=$('editCode') ? $('editCode').value : (b.code||'');
+  var out=[];
+  [[nm,'name'],[cd,'batch number']].forEach(function(p){
+    var hit=lotClashFor(p[0], id);
+    if(hit && out.length<2 && !(out.length && String(p[0]).trim().toLowerCase()===String(nm).trim().toLowerCase()))
+      out.push('<b class="culbad">'+esc(String(p[0]).trim())+'</b> is already on <a href="#batch-'+esc(hit.id)+'">'+esc(hit.name)+'</a>'+
+        (hit.inoculatedOn ? ' (spawned '+esc(fmtDay(hit.inoculatedOn))+')' : ''));
+  });
+  return out.length ? '⚠ '+out.join('; ')+'. Labels and the delivery label print it, so give this run one of its own. You can still save.' : '';
+}
+function renderEditLotHint(){
+  var el=$('editLotHint'); if(!el || !editingBatchId) return;
+  var t=editLotHintText(editingBatchId);
+  el.innerHTML=t; el.style.display=t?'':'none';
+}
+function renderCodeHint(){
+  var el=$('codeHint'); if(!el) return;
+  var v=$('f-code').value, hit=lotClashFor(v, null);
+  if(!hit){ el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='';
+  el.innerHTML='<span class="clash">'+esc(String(v).trim())+' is already on '+esc(hit.name)+'.</span> A buyer\'s label carries this number, so each run needs its own.';
+}
+document.addEventListener('input',function(e){
+  var id=e.target && e.target.id;
+  if(id==='editName'||id==='editCode') renderEditLotHint();
+  else if(id==='f-code') renderCodeHint();
+});
 function saveEdit(e,id){
   e.preventDefault();
   var b=find(id); if(!b) return false;
@@ -2373,6 +2446,7 @@ function saveEdit(e,id){
   // move together; once it has moved on, stageSince is its own fact and is left alone.
   if(b.stage==='inoculated' && b.stageSince===b.inoculatedOn) b.stageSince=d;
   b.inoculatedOn=d;
+  var hadTwins=lotTwins(b).length;
   b.name=($('editName').value||'').trim().slice(0,40)||b.name;
   b.code=($('editCode').value||'').trim().slice(0,24)||null;
   b.blocks=blocks;
@@ -2383,6 +2457,7 @@ function saveEdit(e,id){
   if($('editGen')) b.gen=MycroGen.clean($('editGen').value);
   editingBatchId=null; save(); render();
   if(window.track) try{ track('growlog_batch_edit',{stage:b.stage}); }catch(_){}
+  if(hadTwins && !lotTwins(b).length && window.track) try{ track('growlog_lot_fixed',{}); }catch(_){}
   return false;
 }
 
@@ -2649,6 +2724,16 @@ function batchHtml(b){
       ' usually means it came in with the spawn, so look this one over before it goes into fruiting.'+
       (sus.kind==='culture' ? ' <a href="culture-library.html?c='+encodeURIComponent(sus.rec.id)+'">See '+esc(sus.code)+' in the Culture Library</a>' : '')+'</div>';
   }
+  var twins = []; try{ twins = lotTwins(b); }catch(_){}               // (I191) a clue must never break the card
+  if(twins.length){
+    var shared = lotShared(b, twins[0]);
+    culLine += '<div class="culline lotclash"><b class="culbad">⚠ '+esc(shared)+' is also on '+
+      twins.slice(0,3).map(function(o){ return '<a href="#batch-'+esc(o.id)+'">'+esc(o.name)+'</a>'+(o.inoculatedOn?' (spawned '+esc(fmtDay(o.inoculatedOn))+')':''); }).join(', ')+
+      (twins.length>3 ? ' and '+(twins.length-3)+' more' : '')+'.</b> '+
+      'Block labels and the batch number on a buyer\'s delivery label carry it, so a harvest or a recall can land on the wrong run. Give one of them its own. '+
+      '<button class="mini" type="button" data-act="edit" data-id="'+b.id+'">Edit the batch</button></div>';
+    lotSeenN++;
+  }
   var ow = orderWeight(b);                                              // (I166)
   if(ow){
     var bePer = (b.stage==='harvested' && b.yieldG>0) ? (b.yieldG/(ow.per*b.blocks)*100) : null;
@@ -2682,6 +2767,7 @@ function batchHtml(b){
   '</div>';
 }
 
+var lotSeenN=0, lotSeenSent=false;  // (I191) runs showing a shared name or batch number, this paint
 function render(){
   try{ paint(); }
   catch(e){ console.error('render failed, reseeding:',e); state=sampleState();
@@ -2707,7 +2793,9 @@ function paint(){
   renderDryFormHint();
   renderDelivery();
   renderNameHint();
+  lotSeenN=0;
   renderBatchList();
+  if(lotSeenN && !lotSeenSent && window.track){ lotSeenSent=true; try{ track('growlog_lot_clash',{n:lotSeenN}); }catch(_){} }
   paintFlushSlips();
   if(editingYieldId){ var yi=$('yieldInput'); if(yi) yi.focus(); }
 }
@@ -2795,11 +2883,8 @@ function nameHintFor(typed){
   var hits=all.filter(function(g){
     var p=g.prefix.toLowerCase(); return p.indexOf(t)===0 || t.indexOf(p)===0;
   });
-  var clash=null;
-  state.batches.some(function(b){
-    if(!isSeededBatch(b) && String(b.name||'').trim().toLowerCase()===t){ clash=String(b.name).trim(); return true; }
-    return false;
-  });
+  var hit=lotClashFor(t, null), clash=null;          // a name or a batch number (I191 a)
+  if(hit) clash=String(hit.name||'').trim().toLowerCase()===t ? String(hit.name).trim() : String(hit.code).trim();
   if(hits.some(function(g){ return g.next.toLowerCase()===t; })) hits=[];   // already typing the right one
   return {clash:clash, series:hits.slice(0,5)};
 }
@@ -2857,7 +2942,7 @@ function addBatch(e){
   if($('f-usedUp-wrap')) $('f-usedUp-wrap')._for=null;   // the next run off the same culture is judged afresh
   save(); render();
   if(emptied && window.track) try{ track('growlog_parent_used',{n:cultureContainers(emptied), runs:runsOffCulture(emptied.id)}); }catch(_){}
-  $('f-name').value=''; $('f-notes').value=''; $('f-code').value=''; if($('f-gen')) $('f-gen').value=''; $('f-speciesName').value=''; $('f-date').value=today();
+  $('f-name').value=''; $('f-notes').value=''; $('f-code').value=''; renderCodeHint(); if($('f-gen')) $('f-gen').value=''; $('f-speciesName').value=''; $('f-date').value=today();
   renderNameHint();
   if(window.track) try{ track('growlog_add',{species:$('f-species').value, src:$('f-supplier')&&$('f-supplier').value.trim()?1:0}); }catch(_){}
   showNudge('add');
