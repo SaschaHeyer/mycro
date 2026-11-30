@@ -142,7 +142,8 @@
 
   // Species text -> our key. Exact labels first (our own export), then the unambiguous
   // words. "King oyster" is checked before plain "oyster"; a named oyster we do not carry
-  // (phoenix, snow, italian, elm) is the grower's own name, not a pearl oyster.
+  // (snow, elm) is the grower's own name, not a pearl oyster. Italian / phoenix oyster and
+  // wood ear became species of their own in I191.
   function speciesOf(text, SPECIES) {
     var t = String(text || '').trim();
     if (!t) return null;
@@ -152,6 +153,7 @@
       [/king|eryngii/, 'king'], [/pink|yellow|golden|citrin|djamor/, 'pink'],
       [/lion|hericium/, 'lions'], [/shiitake|edodes/, 'shiitake'], [/chestnut|pholiota adiposa/, 'chestnut'],
       [/pioppino|poplar|agrocybe/, 'pioppino'], [/nameko/, 'nameko'], [/reishi|ganoderma/, 'reishi'],
+      [/(italian|phoenix)( oyster)?|pulmonarius/, 'italian'], [/wood ?ears?|auricularia/, 'woodear'],
       [/^(blue |pearl |grey |gray )?oyster( mushroom)?s?$|ostreatus/, 'pearl']
     ];
     for (var i = 0; i < rules.length; i++) if (rules[i][0].test(low) && has(SPECIES, rules[i][1])) return { key: rules[i][1], name: null };

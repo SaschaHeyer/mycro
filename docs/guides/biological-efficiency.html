@@ -22,7 +22,7 @@
 "description":"A practical guide to biological efficiency (BE) for mushroom growers: the formula, a worked example, target BE by species, and ways to improve it.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
-"datePublished":"2026-06-13","dateModified":"2026-09-19",
+"datePublished":"2026-06-13","dateModified":"2026-11-30",
 "mainEntityOfPage":"https://usemycro.com/guides/biological-efficiency.html",
 "image":"https://usemycro.com/og.png"}
 </script>
@@ -65,7 +65,7 @@
     <b style="color:var(--ink)">Biological efficiency (BE) is fresh mushroom weight divided by the dry weight of the substrate it grew on, expressed as a percentage.</b> A 5 lb dry block yielding 4 lb of fresh mushrooms is 80% BE. Counting every flush, a good commercial figure is 75–100%+ for oyster, 50–75% for lion's mane and 75–125% for shiitake.
   </p>
 
-  <p class="muted" style="font-size:.88rem;margin:10px 0 0">Written by <a href="../index.html#about">Sascha Heyer</a>, who builds Mycro. Updated 19 September 2026.</p>
+  <p class="muted" style="font-size:.88rem;margin:10px 0 0">Written by <a href="../index.html#about">Sascha Heyer</a>, who builds Mycro. Updated 30 November 2026.</p>
 
   <article style="font-size:1.05rem;line-height:1.7">
 
@@ -125,6 +125,8 @@
             <option value="4">Shiitake</option>
             <option value="5">Chestnut / Pioppino / Nameko</option>
             <option value="6">Reishi</option>
+            <option value="7">Italian / Phoenix Oyster</option>
+            <option value="8">Wood Ear</option>
           </select>
           <span class="hint">Sets the typical range to compare against</span>
         </div>
@@ -236,6 +238,8 @@
         <tr><td>Shiitake</td><td>75–125%</td><td>Long colonization; multiple flushes</td></tr>
         <tr><td>Chestnut / Pioppino / Nameko</td><td>50–75%</td><td>Clustered, chef-friendly</td></tr>
         <tr><td>Reishi</td><td>~30–50%</td><td>Grown for medicinal use, not weight</td></tr>
+        <tr><td>Italian / Phoenix Oyster</td><td>50–100%</td><td>The warm-weather oyster; fruits where pearl slows</td></tr>
+        <tr><td>Wood Ear</td><td>50–100%</td><td>About a month to colonise; dries well</td></tr>
       </tbody>
     </table>
     <p>Chasing a record BE isn't always the right call. A slightly lower BE with near-zero
@@ -357,7 +361,9 @@
     {n:"Lion's Mane",lo:50,hi:75},
     {n:"Shiitake",lo:75,hi:125},
     {n:"Chestnut / Pioppino / Nameko",lo:50,hi:75},
-    {n:"Reishi",lo:30,hi:50}
+    {n:"Reishi",lo:30,hi:50},
+    {n:"Italian / Phoenix Oyster",lo:50,hi:100},
+    {n:"Wood Ear",lo:50,hi:100}
   ];
 
   function val(id){var el=$(id); if(!el) return NaN; var v=parseFloat(el.value); return isFinite(v)?v:NaN;}

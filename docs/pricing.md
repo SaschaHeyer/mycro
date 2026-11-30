@@ -7,7 +7,7 @@ All prices in USD. Secure checkout by Stripe. Monthly-plan prices are targets an
 ## Free — $0
 - Price: **$0 / month**, no account required.
 - The free **Grow Log** (batch tracker) at https://usemycro.com/grow-log.html — log batches from inoculation → colonization → fruiting → harvest, with automatic biological efficiency, days-in-stage, overdue-colonization flag, and contamination rate. Saves in the browser; exports CSV/JSON. No item cap.
-- The **Grow Calculator**, **Substrate Recipe Calculator**, and **Fruiting Conditions** cheat-sheet (14 species).
+- The **Grow Calculator**, **Substrate Recipe Calculator**, and **Fruiting Conditions** cheat-sheet (16 species).
 - All grower guides.
 - Automatic backup: the log syncs itself to a private link you can open on any device, free, with no account.
 - Cloud free tier (when the monthly plans open): up to **3 active batches** with an account.

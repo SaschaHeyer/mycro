@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-11-28","url":"https://usemycro.com/culture-library.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-11-30","url":"https://usemycro.com/culture-library.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -206,6 +206,7 @@
           <select id="f-species">
             <option value="pearl">Blue / Pearl Oyster</option>
             <option value="pink">Pink / Yellow Oyster</option>
+            <option value="italian">Italian / Phoenix Oyster</option>
             <option value="king">King Oyster (Trumpet)</option>
             <option value="lions">Lion's Mane</option>
             <option value="shiitake">Shiitake</option>
@@ -213,6 +214,7 @@
             <option value="pioppino">Pioppino</option>
             <option value="nameko">Nameko</option>
             <option value="reishi">Reishi</option>
+            <option value="woodear">Wood Ear</option>
             <option value="other">Other</option>
           </select></div>
         <div class="field"><label>Species name <span class="hint">(scientific or common)</span></label>
@@ -505,6 +507,8 @@ var SPECIES = {
   pioppino: {label:'Pioppino', pre:'PIO', sci:'Cyclocybe aegerita'},
   nameko:   {label:'Nameko', pre:'NAM', sci:'Pholiota microspora'},
   reishi:   {label:'Reishi', pre:'REI', sci:'Ganoderma lucidum'},
+  italian:  {label:'Italian / Phoenix Oyster', pre:'ITA', sci:'Pleurotus pulmonarius'},
+  woodear:  {label:'Wood Ear', pre:'WDE', sci:'Auricularia spp.'},
   other:    {label:'Other', pre:'CUL', sci:''}
 };
 /* Culture types, in chain order. `next` = what you can make from this one.

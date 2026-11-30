@@ -379,6 +379,7 @@
           <select id="f-species">
             <option value="pearl">Blue / Pearl Oyster</option>
             <option value="pink">Pink / Yellow Oyster</option>
+            <option value="italian">Italian / Phoenix Oyster</option>
             <option value="king">King Oyster (Trumpet)</option>
             <option value="lions">Lion's Mane</option>
             <option value="shiitake">Shiitake</option>
@@ -386,6 +387,7 @@
             <option value="pioppino">Pioppino</option>
             <option value="nameko">Nameko</option>
             <option value="reishi">Reishi</option>
+            <option value="woodear">Wood Ear</option>
             <option value="other">Other</option>
           </select>
           <input id="f-speciesName" type="text" maxlength="40" placeholder="Which species? e.g. Snow Oyster" autocomplete="off" style="display:none;margin-top:6px">
@@ -438,6 +440,7 @@
 
   <!-- Batch list -->
   <div id="genHint" class="note" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
+  <div id="newSpHint" class="note no-print" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="spHint" class="note" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="wtHint" class="note" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="listBar" class="listbar no-print" style="display:none">
@@ -636,6 +639,7 @@
 <script src="/samples.js?v=4"></script>
 <script src="/causes.js?v=2"></script>
 <script src="/lineclue.js?v=2"></script>
+<script src="/newspecies.js?v=1"></script>
 <script src="/generation.js?v=1"></script>
 <script src="/csvimport.js?v=5"></script>
 <script src="/account.js?v=18"></script>
@@ -667,6 +671,8 @@ var SPECIES = {
   pioppino: {label:'Pioppino', colonize:28,             be:[50,75],  beText:'50–75%'},
   nameko:   {label:'Nameko', colonize:28,               be:[50,75],  beText:'50–75%'},
   reishi:   {label:'Reishi', colonize:21,               be:[30,50],  beText:'~30–50%'},
+  italian:  {label:'Italian / Phoenix Oyster', colonize:14, be:[50,100], beText:'50–100%'},
+  woodear:  {label:'Wood Ear', colonize:30,            be:[50,100], beText:'50–100%'},
   other:    {label:'Other', colonize:21}
 };
 /* WHAT A BATCH IS CALLED, ON EVERY SURFACE (I130). "Other" is a bucket, not a species, and it
@@ -1084,6 +1090,40 @@ function renderDryFormHint(){
   el.style.display='block';
 }
 document.addEventListener('input',function(e){ if(e.target && (e.target.id==='f-dry'||e.target.id==='f-blocks')) renderDryFormHint(); });
+/* Italian / phoenix oyster and wood ear joined the species list (I191). Records the grower filed
+   as "Other" under one of those names are offered a move, once, with a click; never on load.
+   The rules live in newspecies.js. "Keep them as Other" is a per-device choice (a preference,
+   not a fact about the log). */
+function newSpPlan(){
+  if(!window.MycroNewSpecies) return null;
+  return MycroNewSpecies.plan(state, function(kind,id){ return !!(window.MycroSamples && MycroSamples.isSample(kind,id)); }, SPECIES);
+}
+function renderNewSpHint(){
+  var el=$('newSpHint'); if(!el) return;
+  var p=newSpPlan(), off=false;
+  try{ off=localStorage.getItem('mycro_newsp_off')==='1'; }catch(_){}
+  if(!p || !p.total || off){ el.style.display='none'; el.innerHTML=''; return; }
+  var keys={}; p.batches.concat(p.sources,p.cultures).forEach(function(x){ keys[x.to]=1; });
+  var labels=Object.keys(keys).map(function(k){ return '<b>'+esc(SPECIES[k].label)+'</b>'; });
+  var parts=[];
+  if(p.batches.length) parts.push(p.batches.length+' run'+(p.batches.length===1?'':'s'));
+  if(p.sources.length) parts.push(p.sources.length+' source'+(p.sources.length===1?'':'s'));
+  if(p.cultures.length) parts.push(p.cultures.length+' culture'+(p.cultures.length===1?'':'s'));
+  var names=Object.keys(p.names).slice(0,4).map(function(n){ return '"'+esc(n)+'"'; }).join(', ');
+  el.innerHTML='🍄 '+labels.join(' and ')+(labels.length===1?' is':' are')+' in the species list now. '+
+    parts.join(', ').replace(/, ([^,]*)$/,' and $1')+' you filed under Other as '+names+' can move to '+(labels.length===1?'it':'them')+
+    ', so they get that species\' colonisation window and published BE range. Labels will print the species name from the list. '+
+    '<button class="mini solid" type="button" data-act="newSpMove">Move them</button> '+
+    '<button class="mini ghosty" type="button" data-act="newSpKeep">Keep them as Other</button>';
+  el.style.display='block';
+  if(!renderNewSpHint.sent && window.track){ renderNewSpHint.sent=true; try{ track('growlog_newsp_show',{n:p.total}); }catch(_){} }
+}
+function newSpMove(){
+  var p=newSpPlan(); if(!p || !p.total) return;
+  var n=MycroNewSpecies.apply(state,p);
+  save(); render();
+  if(window.track) try{ track('growlog_newsp_move',{n:n, runs:p.batches.length}); }catch(_){}
+}
 function renderGenHint(){
   var el=$('genHint'); if(!el) return;
   var runs=genFromNotesRuns();
@@ -2788,6 +2828,7 @@ function paint(){
   renderCultureSelect();
   renderGenFormHint();
   renderGenHint();
+  renderNewSpHint();
   renderSpHint();
   renderWtHint();
   renderDryFormHint();
@@ -3050,6 +3091,8 @@ document.addEventListener('click',function(e){
   if(!el) return;
   var act=el.getAttribute('data-act'); var id=el.getAttribute('data-id'); var b=id?find(id):null;
   if(act==='genFromNotes'){ genFromNotes(); return; }
+  if(act==='newSpMove'){ newSpMove(); return; }
+  if(act==='newSpKeep'){ try{ localStorage.setItem('mycro_newsp_off','1'); }catch(_){} renderNewSpHint(); if(window.track) try{ track('growlog_newsp_keep'); }catch(_){} return; }
   if(act==='wtfix' && b){
     var ow=orderWeight(b); if(!ow) return;
     b.dryG=Math.round(ow.per*10)/10;
