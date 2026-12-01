@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-11-30","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-01","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -441,6 +441,7 @@
   <!-- Batch list -->
   <div id="genHint" class="note" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="newSpHint" class="note no-print" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
+  <div id="mixTwinHint" class="note no-print" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="spHint" class="note" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="wtHint" class="note" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="listBar" class="listbar no-print" style="display:none">
@@ -1123,6 +1124,79 @@ function newSpMove(){
   var n=MycroNewSpecies.apply(state,p);
   save(); render();
   if(window.track) try{ track('growlog_newsp_move',{n:n, runs:p.batches.length}); }catch(_){}
+}
+/* One recipe, two names (I192). A farm wrote its king trumpet recipe as "King Trumpet Mix" on 4 runs
+   and "KT mix" on 3 (and "2KT Mix, 2LM Mix" on a split run, so KT is their own shorthand), and the mix
+   and cost tables, keyed on the name, counted two recipes. Case and spacing already fold (methodKey).
+   Rules: (a) POSITIVE identification only: every word of the short name either equals the next word
+   of the long one or is up to 4 letters that are the initials of the next words (fewer words, so one
+   abbreviation must cover two or more words: "S sawdust" is never paired);
+   nothing else is guessed ("Oyster Mix" and "Supplemented sawdust" are never paired); (b) a name
+   with a comma, +, & or ; is a combination and is never paired; (c) a short name that fits two long
+   ones is ambiguous and offered nothing; (d) never on load, the grower presses the button, and the
+   long name wins because it is the one a stranger can read on a CSV; (e) seeded examples never;
+   (f) "They are different" is a per-device preference for that pair. */
+function methodWords(s){ return String(s||'').toLowerCase().replace(/[\u2018\u2019]/g,"'").split(/[\s\-\/]+/).filter(Boolean); }
+function methodShortFor(shortName, longName){
+  if(/[,;+&]/.test(shortName) || /[,;+&]/.test(longName)) return false;
+  var a=methodWords(shortName), b=methodWords(longName);
+  if(!a.length || a.length>=b.length) return false;
+  var i=0, j=0;   // fewer words than the long name, so a full match needs at least one set of initials
+  while(i<a.length && j<b.length){
+    var t=a[i];
+    if(t===b[j]){ i++; j++; continue; }
+    if(/^[a-z]{1,4}$/.test(t) && j+t.length<=b.length){
+      var ok=true;
+      for(var k=0;k<t.length;k++){ if(b[j+k].charAt(0)!==t.charAt(k)){ ok=false; break; } }
+      if(ok){ i++; j+=t.length; continue; }
+    }
+    return false;
+  }
+  return i===a.length && j===b.length;
+}
+function mixTwinOff(){
+  try{ var v=JSON.parse(localStorage.getItem('mycro_mixtwin_off')||'[]'); return Array.isArray(v)?v:[]; }catch(_){ return []; }
+}
+function mixTwins(){
+  var own=ownMethods(), off=mixTwinOff(), out=[];
+  own.forEach(function(a){
+    var longs=own.filter(function(b){ return b.key!==a.key && methodShortFor(a.name,b.name); });
+    if(longs.length!==1) return;
+    if(off.indexOf(a.key+'|'+longs[0].key)>=0) return;
+    out.push({from:a, to:longs[0]});
+  });
+  return out;
+}
+function renderMixTwinHint(){
+  var el=$('mixTwinHint'); if(!el) return;
+  var tw=mixTwins();
+  if(!tw.length){ el.style.display='none'; el.innerHTML=''; return; }
+  var t=tw[0], runs=function(n){ return n+' run'+(n===1?'':'s'); };
+  el.innerHTML='🧾 <b>'+esc(t.from.name)+'</b> ('+runs(t.from.n)+') looks like your <b>'+esc(t.to.name)+'</b> ('+runs(t.to.n)+') written short, '+
+    'so the mix and cost tables count them as two recipes. '+
+    '<button class="mini solid" type="button" data-act="mixTwinMerge">Use '+esc(t.to.name)+' on all '+(t.from.n+t.to.n)+'</button> '+
+    '<button class="mini ghosty" type="button" data-act="mixTwinKeep">They are different</button>';
+  el.setAttribute('data-pair', t.from.key+'|'+t.to.key);
+  el.style.display='block';
+  if(!renderMixTwinHint.sent && window.track){ renderMixTwinHint.sent=true; try{ track('growlog_mixtwin_show',{n:tw.length}); }catch(_){} }
+}
+function mixTwinMerge(){
+  var tw=mixTwins(); if(!tw.length) return;
+  var t=tw[0], n=0;
+  state.batches.forEach(function(b){
+    if(isSeededBatch(b) || methodKey(b)!==t.from.key) return;
+    b.method=t.to.name; n++;
+  });
+  if(!n) return;
+  save(); render();
+  if(window.track) try{ track('growlog_mixtwin_merge',{runs:n}); }catch(_){}
+}
+function mixTwinKeep(){
+  var el=$('mixTwinHint'), pair=el && el.getAttribute('data-pair'); if(!pair) return;
+  var off=mixTwinOff(); if(off.indexOf(pair)<0) off.push(pair);
+  try{ localStorage.setItem('mycro_mixtwin_off', JSON.stringify(off)); }catch(_){}
+  renderMixTwinHint();
+  if(window.track) try{ track('growlog_mixtwin_keep'); }catch(_){}
 }
 function renderGenHint(){
   var el=$('genHint'); if(!el) return;
@@ -2829,6 +2903,7 @@ function paint(){
   renderGenFormHint();
   renderGenHint();
   renderNewSpHint();
+  try{ renderMixTwinHint(); }catch(_){}   // a hint must never throw: render() reseeds the sample farm if paint() does
   renderSpHint();
   renderWtHint();
   renderDryFormHint();
@@ -3092,6 +3167,8 @@ document.addEventListener('click',function(e){
   var act=el.getAttribute('data-act'); var id=el.getAttribute('data-id'); var b=id?find(id):null;
   if(act==='genFromNotes'){ genFromNotes(); return; }
   if(act==='newSpMove'){ newSpMove(); return; }
+  if(act==='mixTwinMerge'){ mixTwinMerge(); return; }
+  if(act==='mixTwinKeep'){ mixTwinKeep(); return; }
   if(act==='newSpKeep'){ try{ localStorage.setItem('mycro_newsp_off','1'); }catch(_){} renderNewSpHint(); if(window.track) try{ track('growlog_newsp_keep'); }catch(_){} return; }
   if(act==='wtfix' && b){
     var ow=orderWeight(b); if(!ow) return;
