@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-01","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-02","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -1552,6 +1552,12 @@ function beContext(b){
   if(n<2) return 'Published range for '+r.label+': '+r.text+', counted over every flush. This is one flush, so the number is still open; log the next flush before reading it as low.';
   return 'Below the '+pub+' over '+n+' flushes. <a href="guides/biological-efficiency.html#be-calc">What moves it</a>.';
 }
+var FRUIT_QUIET_DAYS = 28;   // twice the 14 days the fruiting flag already uses; server/digest.js mirrors it
+function fruitingQuiet(b){
+  // yieldG is derived from flushes on load, so the flush list is the one check
+  return !!(b && b.stage==='fruiting' && !(b.flushes && b.flushes.length) &&
+            typeof b.stageSince==='string' && daysSince(b.stageSince)>FRUIT_QUIET_DAYS);
+}
 function isActive(b){ return b.stage==='inoculated'||b.stage==='colonizing'||b.stage==='fruiting'; }
 function overdueNote(b){
   var sp=SPECIES[b.species];
@@ -1574,6 +1580,12 @@ function overdueNote(b){
   /* Fruiting DELIBERATELY keeps the stage clock: "how long since it started fruiting" is a
      genuine in-stage question, and a batch that colonised 40 days and has been fruiting 2 would
      otherwise be told to record a harvest that cannot exist yet. Do not "finish the job" here. */
+  /* FOUR WEEKS IN FRUITING WITH NOTHING PICKED IS A QUESTION WITH TWO ANSWERS (I193). A real farm
+     had 7 runs sitting in fruiting 30-61 days with no flush, still told to "record your harvest". A
+     block that never fruited is a loss, and while it sits here it is counted as still growing, so
+     every loss rate reads low by exactly those bags. Name both ways out; never decide for them. */
+  if(fruitingQuiet(b))
+    return 'In fruiting '+daysSince(b.stageSince)+'d and nothing picked. Picked already? Record harvest with the day it came off. Never fruited? ✕ Mark lost, "Stalled, never fruited", so it counts in your losses.';
   if(b.stage==='fruiting' && daysSince(b.stageSince)>14)
     return 'In fruiting '+daysSince(b.stageSince)+'d — record your harvest to capture biological efficiency.';
   if(b.stage==='inoculated' && sinceInoc>4)
@@ -1755,6 +1767,7 @@ function renderSummary(){
          change, so telling a grower to go and fix it is worse than saying nothing.
    Money is shown per cause because it is what makes a loss argue for itself, but it is only
    what was actually recorded: a run with no costs on it contributes nothing rather than zero. */
+var quietSent=false;
 function renderLoss(){
   var panel=$('lossPanel'); if(!panel) return;
   var lost=state.batches.filter(function(b){ return b.stage==='contaminated'; });
@@ -1806,6 +1819,16 @@ function renderLoss(){
         ' One cause is not a ranking yet — it becomes one when a second run goes a different way.';
   } else {
     note = 'Nothing here names a cause you can act on yet.';
+  }
+  /* Runs that may be losses and are not counted as any (I193): own runs only, display only. */
+  var quiet=state.batches.filter(function(b){ return fruitingQuiet(b) && !isSeededBatch(b); });
+  if(quiet.length){
+    var qb=sumBags(quiet), qn=quiet.map(function(b){ return esc(b.name||'unnamed'); });
+    note += '<span id="lossQuiet" style="display:block;margin-top:8px">'+quiet.length+' more run'+(quiet.length===1?' has':'s have')+
+      ' been in fruiting four weeks or longer with nothing picked ('+qb+' bag'+(qb===1?'':'s')+': '+
+      (qn.length>6 ? qn.slice(0,6).join(', ')+' and '+(qn.length-6)+' more' : qn.join(', '))+
+      '). Until each one is harvested or marked lost, they count as still growing, so the losses above may be short by up to '+qb+' bag'+(qb===1?'':'s')+'.</span>';
+    if(!quietSent && window.track){ quietSent=true; try{ track('growlog_fruit_quiet',{n:quiet.length}); }catch(_){} }
   }
   $('lossNote').innerHTML = note;
   var clues=causeClues(), cbox=$('lossClue');
