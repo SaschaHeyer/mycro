@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-02","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-04","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -455,6 +455,7 @@
       <option value="za">Name Z to A</option>
     </select>
     <input id="listFind" type="search" placeholder="Find a batch" aria-label="Find a batch" autocomplete="off" maxlength="40">
+    <label id="listHideWrap" class="listhide" style="display:none"><input type="checkbox" id="listHideLost"> Hide lost runs</label>
     <span id="listCount" class="muted"></span>
   </div>
   <div id="batchList"></div>
@@ -2972,6 +2973,24 @@ function sortBatches(list,how){
     return a.inoculatedOn<b.inoculatedOn?1:-1;
   });
 }
+/* ---- hide lost runs without deleting them (I195) ----
+   A farm with 87 runs deleted 16 of its 19 lost runs (24 bags) in 90 seconds to get a list it could
+   read. Delete was the only way to make a run leave the list, and a deleted loss leaves every number
+   built on losses: the loss rate, the by-source table, the same-day cluster and the line warning.
+   Hiding is a view choice for this device, like the sort, so it never touches the shared document
+   and the hidden runs still count everywhere. A find searches every run, hidden or not, and a run
+   someone asked to see (a scanned label, a link to it) is shown even while its kind is hidden. */
+var LIST_HIDE_KEY='mycro_growlog_hide_lost';
+var lostDeleteAsked=false;
+var listReveal=null;
+function listHideChoice(){ try{ return localStorage.getItem(LIST_HIDE_KEY)==='1'; }catch(e){ return false; } }
+function isLostRun(b){ return b && b.stage==='contaminated'; }
+function revealBatch(id){
+  if(document.getElementById('batch-'+id)) return false;
+  var b=null; for(var i=0;i<state.batches.length;i++) if(state.batches[i].id===id){ b=state.batches[i]; break; }
+  if(!b) return false;
+  listReveal=id; listFindText=''; renderBatchList(); return true;
+}
 function batchMatchesFind(b,q){
   return [b.name,b.code,speciesLabel(b),supplierOf(b)].some(function(x){ return x && String(x).toLowerCase().indexOf(q)>=0; });
 }
@@ -2983,10 +3002,17 @@ function renderBatchList(){
   $('listSort').value=listSortChoice();
   if($('listFind').value!==listFindText) $('listFind').value=listFindText;
   var q=listFindText.trim().toLowerCase();
-  var shown=q ? state.batches.filter(function(b){ return batchMatchesFind(b,q); }) : state.batches;
-  $('listCount').textContent = q ? shown.length+' of '+state.batches.length : '';
+  var lostN=state.batches.filter(isLostRun).length, hide=listHideChoice() && !q;
+  $('listHideWrap').style.display = lostN ? '' : 'none';
+  $('listHideLost').checked = listHideChoice();
+  var shown=q ? state.batches.filter(function(b){ return batchMatchesFind(b,q); })
+    : hide ? state.batches.filter(function(b){ return !isLostRun(b) || b.id===listReveal; }) : state.batches;
+  var hiddenN=hide ? state.batches.length-shown.length : 0;
+  $('listCount').textContent = q ? shown.length+' of '+state.batches.length
+    : hiddenN ? countWord(hiddenN,'lost run','lost runs')+' hidden, still counted' : '';
   list.innerHTML = shown.length ? sortBatches(shown,listSortChoice()).map(batchHtml).join('')
-    : '<p class="note">No batch matches that. Clear the box to see all '+state.batches.length+'.</p>';
+    : q ? '<p class="note">No batch matches that. Clear the box to see all '+state.batches.length+'.</p>'
+    : '<p class="note">Every run in this log is a lost run, and lost runs are hidden. Untick Hide lost runs to see them.</p>';
 }
 
 /* ---- what is my next batch called? (I167) ----
@@ -3257,6 +3283,15 @@ document.addEventListener('click',function(e){
        !confirm(b.name+' has '+(spent!=null ? money(spent)+' of costs on it and has ' : '')+'been running '+age+' day'+(age===1?'':'s')+
          ' without a harvest.\n\nDeleting it takes it out of your cost per '+unit+' and your loss figures, as if it never happened. '+
          'If it failed, press Cancel and use ✕ Mark lost: "Stalled, never fruited" is one of the answers, and nothing has to be contaminated.\n\nDelete anyway?')) return;
+    /* A lost run is a result too (I195). A farm deleted 16 of its 19 lost runs in 90 seconds to
+       tidy its list, and its loss rate, by-source table and line warnings went with them. Say so
+       once per visit, and name the switch that tidies the list and keeps the record. */
+    if(b.stage==='contaminated' && !isSeededBatch(b) && !lostDeleteAsked){
+      if(!confirm(b.name+' is a lost run. Deleting it takes its '+countWord(b.blocks||1,'bag','bags')+' out of your loss rate, '+
+        'the by-source table and any warning about its spawn, as if it never happened.\n\n'+
+        'To clear lost runs from the list and keep them counted, press Cancel and tick "Hide lost runs" above the list.\n\nDelete anyway?')) return;
+      lostDeleteAsked=true;
+    }
     kidsOf.forEach(function(x){ x.parentId=null; });
     // A split-off batch pointing at the one being deleted keeps no dead link (I78).
     state.batches.forEach(function(x){ if(x.splitFrom===id) x.splitFrom=null; });
@@ -3891,6 +3926,16 @@ $('listSort').addEventListener('change',function(){
   renderBatchList();
   if(window.track) try{ track('growlog_sort',{by:this.value}); }catch(_){}
 });
+$('listHideLost').addEventListener('change',function(){
+  try{ if(this.checked) localStorage.setItem(LIST_HIDE_KEY,'1'); else localStorage.removeItem(LIST_HIDE_KEY); }catch(_){}
+  listReveal=null; renderBatchList();
+  if(window.track) try{ track('growlog_hide_lost',{on:this.checked?1:0, n:state.batches.filter(isLostRun).length}); }catch(_){}
+});
+// A link to a run that is hidden shows that run first, so the browser has somewhere to go (I195).
+document.addEventListener('click',function(e){
+  var a=e.target.closest && e.target.closest('a[href^="#batch-"]'); if(!a) return;
+  revealBatch(a.getAttribute('href').slice(7));
+},true);
 var listFindUsed=false;
 $('listFind').addEventListener('input',function(){
   listFindText=this.value; renderBatchList();
@@ -4400,6 +4445,7 @@ function ownWorkCount(){
    is the one sign that the physical label is part of someone's work. */
 function focusScanned(bid){
   var b=null; for(var i=0;i<state.batches.length;i++) if(state.batches[i].id===bid){ b=state.batches[i]; break; }
+  if(b) revealBatch(bid);                     // a scanned lost run is shown even while lost runs are hidden (I195)
   var el=b && document.getElementById('batch-'+bid);
   if(window.track) try{ track('growlog_label_scan',{found: el?'1':'0'}); }catch(_){}
   if(!el){
@@ -4610,6 +4656,8 @@ table.strain td.pub{color:var(--muted);white-space:nowrap}
 .listbar label{font-weight:700;margin:0}
 .listbar select,.listbar input{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--surface,#fff);color:inherit;width:auto}
 .listbar input{flex:1;min-width:140px}
+.listbar .listhide{font-weight:400;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.listbar .listhide input{flex:none;min-width:0;width:auto;margin:0}
 .mini{font:inherit;font-size:.84rem;font-weight:700;padding:7px 12px;border-radius:999px;
   border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:.15s}
 .mini:hover{background:var(--surface-2)}
