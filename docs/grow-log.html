@@ -456,9 +456,9 @@
     </select>
     <input id="listFind" type="search" placeholder="Find a batch" aria-label="Find a batch" autocomplete="off" maxlength="40">
     <select id="listShow" aria-label="Which runs to show" style="display:none">
-      <option value="all">Show all runs</option>
-      <option value="lost">Hide lost runs</option>
+      <option value="done">Hide finished bags</option>
       <option value="ended">Hide lost and finished</option>
+      <option value="all">Show all runs</option>
     </select>
     <span id="listCount" class="muted"></span>
   </div>
@@ -2997,8 +2997,16 @@ function sortBatches(list,how){
    stage stays harvested so every number is unchanged), and "Hide lost and finished" takes those off the
    list. Choosing it offers, once and only on a click, to mark harvested runs with nothing picked for four
    weeks as finished; it never marks anything itself. */
+/* ---- a finished bag leaves the list when you finish it (I198) ----
+   The farm answered the I196 email: hiding "all harvested and contaminated" would hide blocks that still
+   give flushes; what they want is "a finished or archive option for each card to hide it from the log".
+   That is the per-card button, so its press now does what it says: a bag YOU marked finished is off the
+   list by default (view "done"). Nothing is hidden that nobody marked, a harvested run stays until
+   someone presses the button, and "Show all runs" brings everything back. The old "Hide lost runs"
+   choice (I195) reads as "Hide lost and finished": with finished bags hidden by default, a view that
+   hides lost runs but shows finished ones would be the odd one out. */
 var LIST_HIDE_KEY='mycro_growlog_hide_lost', LIST_SHOW_KEY='mycro_growlog_show';
-var LIST_SHOWS={all:1,lost:1,ended:1};
+var LIST_SHOWS={all:1,done:1,ended:1};
 var ENDED_QUIET_DAYS=28;
 var lostDeleteAsked=false;
 var listReveal=null;
@@ -3006,14 +3014,15 @@ function listShowChoice(){
   try{
     var v=localStorage.getItem(LIST_SHOW_KEY);
     if(v && Object.prototype.hasOwnProperty.call(LIST_SHOWS,v)) return v;
-    if(localStorage.getItem(LIST_HIDE_KEY)==='1') return 'lost';     // the I195 box, ticked before this existed
+    if(v==='lost') return 'ended';                                   // I196's "Hide lost runs" (I198)
+    if(localStorage.getItem(LIST_HIDE_KEY)==='1') return 'ended';    // the I195 box, ticked before this existed
   }catch(e){}
-  return 'all';
+  return 'done';
 }
 function listHideChoice(){ return listShowChoice()!=='all'; }
 function isLostRun(b){ return b && b.stage==='contaminated'; }
 function isFinishedRun(b){ return !!(b && b.stage==='harvested' && isIsoDay(b.doneAt)); }
-function isHiddenKind(b,how){ return how==='ended' ? (isLostRun(b) || isFinishedRun(b)) : how==='lost' ? isLostRun(b) : false; }
+function isHiddenKind(b,how){ return how==='ended' ? (isLostRun(b) || isFinishedRun(b)) : how==='done' ? isFinishedRun(b) : false; }
 function lastPickDay(b){
   var d=flushDays(b).filter(isIsoDay).sort(); return d.length ? d[d.length-1] : (isIsoDay(b.stageSince) ? b.stageSince : null);
 }
@@ -3052,13 +3061,15 @@ function renderBatchList(){
   var q=listFindText.trim().toLowerCase();
   var how=listShowChoice(), hide=how!=='all' && !q;
   var anyEnded=state.batches.some(function(b){ return isLostRun(b) || b.stage==='harvested'; });
-  $('listShow').style.display = anyEnded || how!=='all' ? '' : 'none';
+  $('listShow').style.display = anyEnded ? '' : 'none';
   $('listShow').value = how;
   var shown=q ? state.batches.filter(function(b){ return batchMatchesFind(b,q); })
     : hide ? state.batches.filter(function(b){ return !isHiddenKind(b,how) || b.id===listReveal; }) : state.batches;
-  var hiddenN=hide ? state.batches.length-shown.length : 0;
+  var hid=hide ? state.batches.filter(function(b){ return shown.indexOf(b)<0; }) : [];
+  var hidLost=hid.filter(isLostRun).length, hidDone=hid.length-hidLost;
   $('listCount').textContent = q ? shown.length+' of '+state.batches.length
-    : hiddenN ? countWord(hiddenN, how==='ended'?'lost or finished run':'lost run', how==='ended'?'lost or finished runs':'lost runs')+' hidden, still counted' : '';
+    : hid.length ? [hidLost ? countWord(hidLost,'lost run','lost runs') : '', hidDone ? countWord(hidDone,'finished bag','finished bags') : '']
+        .filter(Boolean).join(' and ')+' hidden, still counted' : '';
   try{ renderEndedHint(); }catch(_){}
   list.innerHTML = shown.length ? sortBatches(shown,listSortChoice()).map(batchHtml).join('')
     : q ? '<p class="note">No batch matches that. Clear the box to see all '+state.batches.length+'.</p>'
@@ -3346,7 +3357,7 @@ document.addEventListener('click',function(e){
     if(b.stage==='contaminated' && !isSeededBatch(b) && !lostDeleteAsked){
       if(!confirm(b.name+' is a lost run. Deleting it takes its '+countWord(b.blocks||1,'bag','bags')+' out of your loss rate, '+
         'the by-source table and any warning about its spawn, as if it never happened.\n\n'+
-        'To clear lost runs from the list and keep them counted, press Cancel and choose "Hide lost runs" in the menu above the list.\n\nDelete anyway?')) return;
+        'To clear lost runs from the list and keep them counted, press Cancel and choose "Hide lost and finished" in the menu above the list.\n\nDelete anyway?')) return;
       lostDeleteAsked=true;
     }
     kidsOf.forEach(function(x){ x.parentId=null; });
