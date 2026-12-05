@@ -383,8 +383,20 @@
     <div class="fnd-buy">
       <div style="font-size:2.6rem;font-weight:800;line-height:1">$99 <span style="font-size:1rem;font-weight:600;color:var(--muted)">one-time</span></div>
       <p class="muted" style="margin:6px 0 10px">Founder price, locked for life. Refundable any time.</p>
-      <!-- Honest, real social proof. Keep the number in sync with `./tools/founders.py list`. -->
-      <p style="margin:0 0 16px;font-size:.9rem;font-weight:600;color:#2f5d3a">🌱 1 of 10 spots claimed — the first Founding Grower is on board.</p>
+      <!-- Real social proof, counted live from Stripe by /api/founding (paid, not refunded).
+           The text here is only the fallback for a visitor whose request fails. -->
+      <p id="fndClaimed" style="margin:0 0 16px;font-size:.9rem;font-weight:600;color:#2f5d3a">🌱 2 of 10 spots claimed. 8 left.</p>
+      <script>
+      (function(){
+        var el=document.getElementById('fndClaimed'); if(!el||!window.fetch) return;
+        fetch('https://mycro-806349486128.us-central1.run.app/api/founding').then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(v){
+            if(!v || typeof v.claimed!=='number' || typeof v.cap!=='number') return;
+            el.textContent = v.full ? '🌱 All '+v.cap+' Founding Grower spots are claimed.'
+              : '🌱 '+v.claimed+' of '+v.cap+' spots claimed. '+v.left+' left.';
+          }).catch(function(){});
+      })();
+      </script>
       <form onsubmit="return mycroFounding(event)">
         <input type="email" name="email" placeholder="you@yourfarm.com" required aria-label="Email">
         <button class="btn" type="submit">Reserve my Founding Grower spot →</button>
