@@ -30,3 +30,6 @@ tests/
 playwright.config.js
 package.json
 package-lock.json
+
+# statistics page: private backup only (holds owner emails and competitor lists)
+statistics/
