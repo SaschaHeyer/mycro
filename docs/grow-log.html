@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-04","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-05","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -455,9 +455,14 @@
       <option value="za">Name Z to A</option>
     </select>
     <input id="listFind" type="search" placeholder="Find a batch" aria-label="Find a batch" autocomplete="off" maxlength="40">
-    <label id="listHideWrap" class="listhide" style="display:none"><input type="checkbox" id="listHideLost"> Hide lost runs</label>
+    <select id="listShow" aria-label="Which runs to show" style="display:none">
+      <option value="all">Show all runs</option>
+      <option value="lost">Hide lost runs</option>
+      <option value="ended">Hide lost and finished</option>
+    </select>
     <span id="listCount" class="muted"></span>
   </div>
+  <div id="endedHint" class="note no-print" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
   <div id="batchList"></div>
   <p id="empty" class="note" style="display:none">No batches yet. Add your first one above — or
     <a href="#" id="seedLink">load sample batches</a> to see how it works.</p>
@@ -813,6 +818,7 @@ function validBatch(b){
     (b.gen==null || typeof b.gen==='number') &&             // culture generation, typed (I150)
     (b.fruitAt==null || typeof b.fruitAt==='string') &&     // day it moved to fruiting, kept after (I172)
     (b.flushDates==null || Array.isArray(b.flushDates)) &&  // day each flush was picked, beside flushes (I180)
+    (b.doneAt==null || typeof b.doneAt==='string') &&       // day a harvested bag was marked spent (I196)
     (b.priceG==null || typeof b.priceG==='number');
 }
 function isIsoDay(d){ return typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d); }
@@ -2757,7 +2763,10 @@ function actionsHtml(b){
   if(b.stage==='contaminated' || b.stage==='harvested'){
     var extra='';
     if(b.stage==='harvested'){
-      extra = '<button class="mini solid" data-act="logflush" data-id="'+b.id+'">+ Log another flush</button>'+
+      extra = (isFinishedRun(b)
+                ? '<button class="mini" data-act="undone" data-id="'+b.id+'">↺ Not finished</button>'
+                : '<button class="mini solid" data-act="logflush" data-id="'+b.id+'">+ Log another flush</button>'+
+                  '<button class="mini" data-act="done" data-id="'+b.id+'">✓ Bag finished</button>')+
               '<button class="mini" data-act="edityield" data-id="'+b.id+'">Edit '+((b.flushes||[]).length>1?'weights':'weight')+'</button>'+
               '<button class="mini" data-act="deliver" data-id="'+b.id+'">📦 Deliver</button>';
     }
@@ -2784,7 +2793,8 @@ function batchHtml(b){
   var meta = fmtWt(b.dryG)+' dry/block · '+b.blocks+' block'+(b.blocks===1?'':'s')+' · inoculated '+esc(b.inoculatedOn)+
              ' ('+daysSince(b.inoculatedOn)+'d ago)'+
              (supplierOf(b) ? ' · spawn from '+esc(supplierOf(b)) : '')+
-             (genOf(b)!=null ? ' · '+esc(MycroGen.label(genOf(b))) : '');
+             (genOf(b)!=null ? ' · '+esc(MycroGen.label(genOf(b))) : '')+
+             (isFinishedRun(b) ? ' · <b>bag finished '+esc(fmtDay(b.doneAt))+'</b>' : '');
   var fl=(b.flushes||[]);
   var flushLine = fl.length>1
     ? '<div class="flushline">'+fl.length+' flushes: '+fl.map(function(x,i){
@@ -2980,11 +2990,49 @@ function sortBatches(list,how){
    Hiding is a view choice for this device, like the sort, so it never touches the shared document
    and the hidden runs still count everywhere. A find searches every run, hidden or not, and a run
    someone asked to see (a scanned label, a link to it) is shown even while its kind is hidden. */
-var LIST_HIDE_KEY='mycro_growlog_hide_lost';
+/* ---- and hide finished bags too (I196) ----
+   The same farm asked, the day it paid: "Do we delete them or is there an archive option so that they are
+   no longer showing as active batches?", about bags that were exhausted, not only lost. A harvested run is
+   not over (another flush may come), so nothing is guessed: "✓ Bag finished" marks one spent (doneAt, the
+   stage stays harvested so every number is unchanged), and "Hide lost and finished" takes those off the
+   list. Choosing it offers, once and only on a click, to mark harvested runs with nothing picked for four
+   weeks as finished; it never marks anything itself. */
+var LIST_HIDE_KEY='mycro_growlog_hide_lost', LIST_SHOW_KEY='mycro_growlog_show';
+var LIST_SHOWS={all:1,lost:1,ended:1};
+var ENDED_QUIET_DAYS=28;
 var lostDeleteAsked=false;
 var listReveal=null;
-function listHideChoice(){ try{ return localStorage.getItem(LIST_HIDE_KEY)==='1'; }catch(e){ return false; } }
+function listShowChoice(){
+  try{
+    var v=localStorage.getItem(LIST_SHOW_KEY);
+    if(v && Object.prototype.hasOwnProperty.call(LIST_SHOWS,v)) return v;
+    if(localStorage.getItem(LIST_HIDE_KEY)==='1') return 'lost';     // the I195 box, ticked before this existed
+  }catch(e){}
+  return 'all';
+}
+function listHideChoice(){ return listShowChoice()!=='all'; }
 function isLostRun(b){ return b && b.stage==='contaminated'; }
+function isFinishedRun(b){ return !!(b && b.stage==='harvested' && isIsoDay(b.doneAt)); }
+function isHiddenKind(b,how){ return how==='ended' ? (isLostRun(b) || isFinishedRun(b)) : how==='lost' ? isLostRun(b) : false; }
+function lastPickDay(b){
+  var d=flushDays(b).filter(isIsoDay).sort(); return d.length ? d[d.length-1] : (isIsoDay(b.stageSince) ? b.stageSince : null);
+}
+function quietHarvested(){
+  return state.batches.filter(function(b){
+    if(b.stage!=='harvested' || isFinishedRun(b) || isSeededBatch(b)) return false;
+    var d=lastPickDay(b); return !!d && daysSince(d)>=ENDED_QUIET_DAYS;
+  });
+}
+function renderEndedHint(){
+  var el=$('endedHint'); if(!el) return;
+  var runs = listShowChoice()==='ended' ? quietHarvested() : [];
+  if(!runs.length){ el.style.display='none'; el.innerHTML=''; return; }
+  el.innerHTML=countWord(runs.length,'harvested run has','harvested runs have')+' had nothing picked for four weeks or more: '+
+    runs.slice(0,6).map(function(b){ return '<b>'+esc(b.name)+'</b>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
+    '. If '+(runs.length===1?'that bag is':'those bags are')+' spent, <button class="mini" type="button" data-ended="mark">✓ Mark '+
+    (runs.length===1?'it':'them')+' finished</button> They stay in every number, just off this list.';
+  el.style.display='';
+}
 function revealBatch(id){
   if(document.getElementById('batch-'+id)) return false;
   var b=null; for(var i=0;i<state.batches.length;i++) if(state.batches[i].id===id){ b=state.batches[i]; break; }
@@ -3002,17 +3050,19 @@ function renderBatchList(){
   $('listSort').value=listSortChoice();
   if($('listFind').value!==listFindText) $('listFind').value=listFindText;
   var q=listFindText.trim().toLowerCase();
-  var lostN=state.batches.filter(isLostRun).length, hide=listHideChoice() && !q;
-  $('listHideWrap').style.display = lostN ? '' : 'none';
-  $('listHideLost').checked = listHideChoice();
+  var how=listShowChoice(), hide=how!=='all' && !q;
+  var anyEnded=state.batches.some(function(b){ return isLostRun(b) || b.stage==='harvested'; });
+  $('listShow').style.display = anyEnded || how!=='all' ? '' : 'none';
+  $('listShow').value = how;
   var shown=q ? state.batches.filter(function(b){ return batchMatchesFind(b,q); })
-    : hide ? state.batches.filter(function(b){ return !isLostRun(b) || b.id===listReveal; }) : state.batches;
+    : hide ? state.batches.filter(function(b){ return !isHiddenKind(b,how) || b.id===listReveal; }) : state.batches;
   var hiddenN=hide ? state.batches.length-shown.length : 0;
   $('listCount').textContent = q ? shown.length+' of '+state.batches.length
-    : hiddenN ? countWord(hiddenN,'lost run','lost runs')+' hidden, still counted' : '';
+    : hiddenN ? countWord(hiddenN, how==='ended'?'lost or finished run':'lost run', how==='ended'?'lost or finished runs':'lost runs')+' hidden, still counted' : '';
+  try{ renderEndedHint(); }catch(_){}
   list.innerHTML = shown.length ? sortBatches(shown,listSortChoice()).map(batchHtml).join('')
     : q ? '<p class="note">No batch matches that. Clear the box to see all '+state.batches.length+'.</p>'
-    : '<p class="note">Every run in this log is a lost run, and lost runs are hidden. Untick Hide lost runs to see them.</p>';
+    : '<p class="note">Every run in this log is hidden by the list setting above. Choose Show all runs to see them.</p>';
 }
 
 /* ---- what is my next batch called? (I167) ----
@@ -3180,6 +3230,7 @@ function saveYield(e,id){
   b.flushes=(Array.isArray(b.flushes)?b.flushes:[]).concat([g]);
   b.flushDates=days.concat([day]);
   b.yieldG=b.flushes.reduce(function(a,x){return a+x;},0);
+  delete b.doneAt;            // a bag that gave another flush was not finished (I196)
   // A flush typed in late must not pull the run's harvest day backwards.
   if(wasHarvested){ if(!isIsoDay(b.stageSince) || day>b.stageSince) b.stageSince=day; }
   else moveStage(b, 'harvested', day);
@@ -3231,6 +3282,12 @@ document.addEventListener('click',function(e){
     b.species=fx.species; b.speciesName = fx.species==='other' ? (fx.name||speciesName(b)||null) : null;
     save(); render();
     if(window.track) try{ track('growlog_species_fix',{}); }catch(_){}
+    return;
+  }
+  if((act==='done' || act==='undone') && b){
+    if(act==='done' && b.stage==='harvested') b.doneAt=today(); else delete b.doneAt;
+    save(); render();
+    if(window.track) try{ track(act==='done'?'growlog_bag_done':'growlog_bag_undone',{n:1}); }catch(_){}
     return;
   }
   if(act==='advance' && b){ moveStage(b, el.getAttribute('data-to')); editingYieldId=null; save(); render(); }
@@ -3289,7 +3346,7 @@ document.addEventListener('click',function(e){
     if(b.stage==='contaminated' && !isSeededBatch(b) && !lostDeleteAsked){
       if(!confirm(b.name+' is a lost run. Deleting it takes its '+countWord(b.blocks||1,'bag','bags')+' out of your loss rate, '+
         'the by-source table and any warning about its spawn, as if it never happened.\n\n'+
-        'To clear lost runs from the list and keep them counted, press Cancel and tick "Hide lost runs" above the list.\n\nDelete anyway?')) return;
+        'To clear lost runs from the list and keep them counted, press Cancel and choose "Hide lost runs" in the menu above the list.\n\nDelete anyway?')) return;
       lostDeleteAsked=true;
     }
     kidsOf.forEach(function(x){ x.parentId=null; });
@@ -3926,10 +3983,18 @@ $('listSort').addEventListener('change',function(){
   renderBatchList();
   if(window.track) try{ track('growlog_sort',{by:this.value}); }catch(_){}
 });
-$('listHideLost').addEventListener('change',function(){
-  try{ if(this.checked) localStorage.setItem(LIST_HIDE_KEY,'1'); else localStorage.removeItem(LIST_HIDE_KEY); }catch(_){}
+$('listShow').addEventListener('change',function(){
+  var v=Object.prototype.hasOwnProperty.call(LIST_SHOWS,this.value) ? this.value : 'all';
+  try{ localStorage.setItem(LIST_SHOW_KEY,v); localStorage.removeItem(LIST_HIDE_KEY); }catch(_){}
   listReveal=null; renderBatchList();
-  if(window.track) try{ track('growlog_hide_lost',{on:this.checked?1:0, n:state.batches.filter(isLostRun).length}); }catch(_){}
+  if(window.track) try{ track('growlog_list_show',{how:v, lost:state.batches.filter(isLostRun).length, done:state.batches.filter(isFinishedRun).length}); }catch(_){}
+});
+$('endedHint').addEventListener('click',function(e){
+  var btn=e.target.closest && e.target.closest('[data-ended="mark"]'); if(!btn) return;
+  var runs=quietHarvested(); if(!runs.length) return;
+  var d=today(); runs.forEach(function(b){ b.doneAt=d; });
+  save(); render();
+  if(window.track) try{ track('growlog_bag_done',{n:runs.length, bulk:1}); }catch(_){}
 });
 // A link to a run that is hidden shows that run first, so the browser has somewhere to go (I195).
 document.addEventListener('click',function(e){
@@ -4656,8 +4721,6 @@ table.strain td.pub{color:var(--muted);white-space:nowrap}
 .listbar label{font-weight:700;margin:0}
 .listbar select,.listbar input{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--surface,#fff);color:inherit;width:auto}
 .listbar input{flex:1;min-width:140px}
-.listbar .listhide{font-weight:400;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.listbar .listhide input{flex:none;min-width:0;width:auto;margin:0}
 .mini{font:inherit;font-size:.84rem;font-weight:700;padding:7px 12px;border-radius:999px;
   border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:.15s}
 .mini:hover{background:var(--surface-2)}
