@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-05","url":"https://usemycro.com/culture-library.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-07","url":"https://usemycro.com/culture-library.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -2630,7 +2630,7 @@ function scanFocus(find, decorate){
 }
 function fullExport(){
   return { v:state.v||1, cur:state.cur, unit:state.unit, labelQr:state.labelQr, labelPerBag:state.labelPerBag, labelSize:state.labelSize, seller:state.seller,
-           contacts:state.contacts, batches:state.batches, deliveries:state.deliveries,
+           contacts:state.contacts, batches:state.batches, deliveries:state.deliveries, markets:state.markets,
            sources:state.sources, cultures:state.cultures };
 }
 /* savefile.js keeps the file alive past Android's "Download file?" sheet (I134). If it failed
@@ -2644,10 +2644,10 @@ function jsonDownload(name,obj){ saveText(name, JSON.stringify(obj,null,2), 'app
 function countWord(n,one,many){ return n+' '+(n===1?one:(many||one+'s')); }
 function freshCounts(){
   var n=function(a){ return Array.isArray(a)?a.length:0; };
-  return { batches:n(state.batches), deliveries:n(state.deliveries),
+  return { batches:n(state.batches), deliveries:n(state.deliveries), markets:n(state.markets),
            cultures:n(state.cultures), sources:n(state.sources) };
 }
-function freshTotal(c){ return c.batches+c.deliveries+c.cultures+c.sources; }
+function freshTotal(c){ return c.batches+c.deliveries+c.markets+c.cultures+c.sources; }
 function freshState(){
   var s = { v:state.v||1, batches:[], sources:[], cultures:[] };
   if(state.cur) s.cur = state.cur;
@@ -2669,6 +2669,7 @@ function startFreshFlow(){
   if(c.cultures)   parts.push(countWord(c.cultures,'culture'));
   if(c.batches)    parts.push(countWord(c.batches,'batch','batches'));
   if(c.deliveries) parts.push(countWord(c.deliveries,'delivery','deliveries'));
+  if(c.markets)    parts.push(countWord(c.markets,'market day'));
   var list = parts.length>1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
   var keeps=[];
   if(Array.isArray(state.contacts) && state.contacts.length) keeps.push('your address book');

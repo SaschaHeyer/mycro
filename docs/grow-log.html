@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-05","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-07","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -192,6 +192,31 @@
       </table>
     </div>
     <p class="muted" id="pickNote" style="font-size:.84rem;margin:12px 2px 0"></p>
+  </div>
+
+  <!-- Market days: what you took, what came back, what you got per unit (I200) -->
+  <div class="results no-print" id="marketPanel" style="display:none;margin:-4px 0 18px">
+    <div class="strainHead">
+      <h3 style="margin:0;font-size:1.02rem;letter-spacing:-.01em">Market days</h3>
+      <span class="muted" style="font-size:.82rem" id="marketLead"></span>
+    </div>
+    <form id="marketForm" class="mktform" autocomplete="off">
+      <label><span>Day</span><input type="date" id="m-date" required></label>
+      <label><span>Market</span><input type="text" id="m-name" list="marketNames" placeholder="Saturday farmers market" maxlength="60" required></label>
+      <label><span>Takings (<span class="m-cur">$</span>)</span><input type="number" id="m-takings" min="0" step="any" inputmode="decimal" required></label>
+      <label><span>Brought (<span class="m-unit">lb</span>)</span><input type="number" id="m-brought" min="0" step="any" inputmode="decimal" placeholder="optional"></label>
+      <label><span>Came back (<span class="m-unit">lb</span>)</span><input type="number" id="m-back" min="0" step="any" inputmode="decimal" placeholder="optional"></label>
+      <button class="btn" type="submit" id="m-add" data-track="growlog_market_add_click">Add market day</button>
+      <datalist id="marketNames"></datalist>
+    </form>
+    <p class="muted" id="marketMsg" style="font-size:.84rem;margin:6px 2px 0"></p>
+    <div style="overflow-x:auto">
+      <table class="strain" id="marketTable" style="display:none">
+        <thead><tr><th>Day and market</th><th>Takings</th><th>Sold</th><th>Per unit sold</th><th>Came back</th><th></th></tr></thead>
+        <tbody id="marketBody"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="marketNote" style="font-size:.84rem;margin:12px 2px 0"></p>
   </div>
 
   <!-- Days to colonise, per mix within a species (I172; appears once one species has two mixes measured) -->
@@ -850,9 +875,18 @@ function validDelivery(d){
     typeof d.weightG==='number' && isFinite(d.weightG) && d.weightG>=0 &&
     typeof d.date==='string';
 }
+/* A market day (I200): money is a plain amount in the log's currency, weights are grams like
+   every other weight here, and either weight may be missing. */
+function okG(x){ return x==null || (typeof x==='number' && isFinite(x) && x>=0); }
+function validMarket(m){
+  return !!(m && typeof m.id==='string' && typeof m.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(m.date) &&
+    typeof m.name==='string' && typeof m.takings==='number' && isFinite(m.takings) && m.takings>=0 &&
+    okG(m.broughtG) && okG(m.backG));
+}
 function normAux(s){
   s.contacts   = Array.isArray(s.contacts)   ? s.contacts.filter(validContact)    : undefined;
   s.deliveries = Array.isArray(s.deliveries) ? s.deliveries.filter(validDelivery) : undefined;
+  s.markets    = Array.isArray(s.markets)    ? s.markets.filter(validMarket)      : undefined;
   if(!s.seller || typeof s.seller!=='object' || Array.isArray(s.seller)) s.seller = undefined;
   return s;
 }
@@ -1649,6 +1683,14 @@ function methodOf(b){ return (b.method||'').trim().replace(/\s+/g,' ') || 'Unspe
 function methodKey(b){ return methodOf(b).toLowerCase(); }
 
 /* ---- cost & margin panel ---- */
+/* Spend on finished runs over their yield: the one "what a unit costs you to grow" number,
+   shared by the money panel and the market days (I200). Null when it cannot be known. */
+function blendedCostPerG(){
+  var fin=state.batches.filter(function(b){ return isFinished(b) && hasCost(b); });
+  var spend=fin.reduce(function(a,b){ return a+costTotal(b); },0);
+  var y=fin.reduce(function(a,b){ return a+(b.stage==='harvested'?(b.yieldG||0):0); },0);
+  return y>0 ? spend/y : null;
+}
 function renderCosts(){
   var panel=$('costPanel'); if(!panel) return;
   var bs=state.batches;
@@ -1662,7 +1704,7 @@ function renderCosts(){
   var spend    = finished.reduce(function(a,b){ return a+costTotal(b); },0);
   var yieldG   = finished.reduce(function(a,b){ return a+(b.stage==='harvested'?(b.yieldG||0):0); },0);
   var committed= live.reduce(function(a,b){ return a+costTotal(b); },0);
-  var blended  = yieldG>0 ? spend/yieldG : null;
+  var blended  = blendedCostPerG();
   var lost     = finished.filter(function(b){ return b.stage==='contaminated'; })
                          .reduce(function(a,b){ return a+costTotal(b); },0);
 
@@ -2208,6 +2250,120 @@ function renderPicks(){
   $('pickNote').innerHTML = note;
   panel.style.display='block';
 }
+
+/* ---- market days (I200) ----
+   A farm told us two market days brought in under $200 and the log could not say why: it knew
+   what was picked each week and nothing about what was taken, sold or carried home. One row per
+   market day. Rules:
+   (a) takings are what the grower typed; nothing is estimated from prices on runs;
+   (b) "sold" and "per unit sold" exist only when BOTH weights were entered, never inferred from
+       one of them or from the week's harvest;
+   (c) the week's picked weight is shown beside it as context only (it may have gone elsewhere);
+   (d) a market day is a record like a batch: Start fresh clears it, export carries it, and the
+       link and the account merge it by id like every other record. */
+function markets(){ return Array.isArray(state.markets) ? state.markets : []; }
+function marketSold(m){
+  return (typeof m.broughtG==='number' && typeof m.backG==='number' && m.broughtG>0 && m.backG<=m.broughtG)
+    ? m.broughtG-m.backG : null;
+}
+function marketRows(){
+  var picked={}; pickRows().weeks.forEach(function(w){ picked[w.wk]=w.g; });
+  return markets().slice().sort(function(a,b){ return a.date<b.date?1:(a.date>b.date?-1:(a.id<b.id?1:-1)); })
+    .map(function(m){
+      var sold=marketSold(m);
+      return {m:m, sold:sold, perG:(sold>0 ? m.takings/sold : null),
+              backPct:(sold!=null ? m.backG/m.broughtG : null),
+              wkPicked:(Object.prototype.hasOwnProperty.call(picked,weekStart(m.date)) ? picked[weekStart(m.date)] : null)};
+    });
+}
+function marketSummary(rows){
+  var t=rows.reduce(function(a,r){ return a+r.m.takings; },0);
+  var w=rows.filter(function(r){ return r.sold>0; });
+  var soldG=w.reduce(function(a,r){ return a+r.sold; },0), wt=w.reduce(function(a,r){ return a+r.m.takings; },0);
+  return {n:rows.length, takings:t, perDay:rows.length?t/rows.length:null,
+          weighed:w.length, perG:soldG>0?wt/soldG:null};
+}
+function renderMarkets(){
+  var panel=$('marketPanel'); if(!panel) return;
+  var rows=marketRows();
+  // Shown once the grower has a dated harvest of their own, or has logged a market day.
+  if(!rows.length && !pickRows().weeks.length){ panel.style.display='none'; return; }
+  panel.style.display='block';
+  [].forEach.call(panel.querySelectorAll('.m-cur'),function(x){ x.textContent=curSym().trim(); });
+  [].forEach.call(panel.querySelectorAll('.m-unit'),function(x){ x.textContent=unit; });
+  if(!$('m-date').value) $('m-date').value=today();
+  var names={}; markets().forEach(function(m){ names[m.name]=1; });
+  $('marketNames').innerHTML=Object.keys(names).map(function(n){ return '<option value="'+esc(n)+'">'; }).join('');
+  $('marketTable').style.display = rows.length ? '' : 'none';
+  $('marketBody').innerHTML = rows.map(function(r){
+    var m=r.m;
+    return '<tr data-mid="'+esc(m.id)+'"><td><b>'+esc(fmtDay(m.date))+'</b> '+esc(m.name)+
+      (r.wkPicked!=null ? '<div class="picksp">picked that week: '+fmtWt(r.wkPicked)+'</div>' : '')+'</td>'+
+      '<td><b>'+money(m.takings)+'</b></td>'+
+      '<td>'+(r.sold!=null ? fmtWt(r.sold) : '<span class="muted">—</span>')+'</td>'+
+      '<td>'+(r.perG!=null ? moneyPerWt(r.perG) : '<span class="muted">—</span>')+'</td>'+
+      '<td>'+(r.backPct!=null ? fmtWt(m.backG)+' <span class="muted">('+Math.round(r.backPct*100)+'%)</span>' : '<span class="muted">—</span>')+'</td>'+
+      '<td><button class="mini" type="button" data-act="mdel" data-id="'+esc(m.id)+'" title="Delete this market day">✕</button></td></tr>';
+  }).join('');
+  var sm=marketSummary(rows);
+  $('marketLead').textContent = rows.length
+    ? money(sm.takings)+' over '+sm.n+' market day'+(sm.n===1?'':'s')+(sm.n>1?', '+money(sm.perDay)+' a day':'')
+    : 'What you took, what you sold, what came back';
+  var note;
+  if(!rows.length){
+    note='Log each market day once it is over: what you took in, and if you weighed them, what you brought and what came back. '+
+      'Your log then shows what you actually got per '+unit+' sold, next to what a '+unit+' costs you to grow.';
+  } else {
+    note='Per '+unit+' sold needs both weights on that day; days without them still count in the takings.';
+    var cost=blendedCostPerG();
+    if(sm.perG!=null && cost!=null){
+      note='Across the '+sm.weighed+' day'+(sm.weighed===1?'':'s')+' you weighed, you got <b>'+moneyPerWt(sm.perG)+'</b> sold. '+
+        'Your finished runs cost <b>'+moneyPerWt(cost)+'</b> to grow (money panel above), before your time and the stall. '+note;
+    } else if(sm.perG!=null){
+      note='Across the '+sm.weighed+' day'+(sm.weighed===1?'':'s')+' you weighed, you got <b>'+moneyPerWt(sm.perG)+'</b> sold. '+
+        'Add costs to a few runs (💵 Costs) and this sits next to what a '+unit+' costs you to grow. '+note;
+    }
+  }
+  $('marketNote').innerHTML=note;
+}
+function saveMarket(e){
+  e.preventDefault();
+  var msg=$('marketMsg'), bad=function(t){ msg.textContent=t; msg.style.color='#b23b3b'; return false; };
+  var date=$('m-date').value, name=($('m-name').value||'').trim();
+  var t=parseFloat($('m-takings').value), br=$('m-brought').value, bk=$('m-back').value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Pick the day of the market.');
+  if(!name) return bad('Name the market, so days at the same one can be compared.');
+  if(!isFinite(t) || t<0) return bad('Enter what you took in (0 is fine).');
+  var brG=br==='' ? null : parseFloat(br), bkG=bk==='' ? null : parseFloat(bk);
+  if(brG!=null && !(isFinite(brG) && brG>=0)) return bad('Brought is a weight in '+unit+'.');
+  if(bkG!=null && !(isFinite(bkG) && bkG>=0)) return bad('Came back is a weight in '+unit+'.');
+  if(brG!=null && bkG!=null && bkG>brG) return bad('More came back than you brought. Check the two weights.');
+  if(!Array.isArray(state.markets)) state.markets=[];
+  state.markets.push({ id:'m'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),
+    date:date, name:name.slice(0,60), takings:Math.round(t*100)/100,
+    broughtG:brG==null?null:gFromInput(brG), backG:bkG==null?null:gFromInput(bkG) });
+  save();
+  ['m-takings','m-brought','m-back'].forEach(function(id){ $(id).value=''; });
+  render();
+  msg.textContent='Logged ✓'; msg.style.color='';
+  setTimeout(function(){ if(msg) msg.textContent=''; }, 4000);
+  if(window.track) try{ track('growlog_market_add',{n:markets().length, weighed:(brG!=null&&bkG!=null)?1:0}); }catch(_){}
+  return false;
+}
+function deleteMarket(id){
+  var m=null; markets().forEach(function(x){ if(x.id===id) m=x; }); if(!m) return;
+  if(!confirm('Delete the market day '+fmtDay(m.date)+' at '+m.name+' ('+money(m.takings)+')?')) return;
+  state.markets=markets().filter(function(x){ return x.id!==id; });
+  save(); render();
+  if(window.track) try{ track('growlog_market_delete',{}); }catch(_){}
+}
+(function(){
+  var f=document.getElementById('marketForm'); if(f) f.addEventListener('submit', saveMarket);
+  var b=document.getElementById('marketBody');
+  if(b) b.addEventListener('click',function(e){
+    var t=e.target.closest && e.target.closest('[data-act="mdel"]'); if(t) deleteMarket(t.getAttribute('data-id'));
+  });
+})();
 
 /* ---- days to colonise, per mix (I172) ----
    A run's stageSince is overwritten on every move, so the day it went into fruiting (the day the
@@ -2927,6 +3083,7 @@ function paint(){
   renderSummary();
   renderStrains();
   renderPicks();
+  renderMarkets();
   renderMix();
   renderMethodList();
   renderCosts();
@@ -3472,17 +3629,17 @@ $('seedLink').addEventListener('click',function(e){ e.preventDefault(); state=sa
    linked" while still sitting in the data (I78). */
 function fullExport(){
   return { v:state.v||1, cur:state.cur, unit:state.unit, labelQr:state.labelQr, labelPerBag:state.labelPerBag, labelSize:state.labelSize, seller:state.seller,
-           contacts:state.contacts, batches:state.batches, deliveries:state.deliveries,
+           contacts:state.contacts, batches:state.batches, deliveries:state.deliveries, markets:state.markets,
            sources:state.sources, cultures:state.cultures };
 }
 function countWord(n,one,many){ return n+' '+(n===1?one:(many||one+'s')); }
 /* What a clear would remove, in the grower's own units. Anything not listed here is kept. */
 function freshCounts(){
   var n=function(a){ return Array.isArray(a)?a.length:0; };
-  return { batches:n(state.batches), deliveries:n(state.deliveries),
+  return { batches:n(state.batches), deliveries:n(state.deliveries), markets:n(state.markets),
            cultures:n(state.cultures), sources:n(state.sources) };
 }
-function freshTotal(c){ return c.batches+c.deliveries+c.cultures+c.sources; }
+function freshTotal(c){ return c.batches+c.deliveries+c.markets+c.cultures+c.sources; }
 /* An empty production log that KEEPS the standing reference data. */
 function freshState(){
   var s = { v:state.v||1, batches:[], sources:[], cultures:[] };
@@ -3504,6 +3661,7 @@ function startFreshFlow(){
   var parts=[];
   if(c.batches)    parts.push(countWord(c.batches,'batch','batches'));
   if(c.deliveries) parts.push(countWord(c.deliveries,'delivery','deliveries'));
+  if(c.markets)    parts.push(countWord(c.markets,'market day'));
   if(c.cultures)   parts.push(countWord(c.cultures,'culture'));
   if(c.sources)    parts.push(countWord(c.sources,'source'));
   var list = parts.length>1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
@@ -4708,6 +4866,10 @@ render();
 table.strain td.pub{color:var(--muted);white-space:nowrap}
 .flushline,.pickline{font-size:.82rem;color:var(--muted);margin:0 0 8px;padding:0 4px}
 .flushEdit .flushDate{max-width:150px}
+.mktform{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:10px 0 0}
+.mktform label{display:flex;flex-direction:column;font-size:.8rem;gap:3px;flex:1 1 120px;min-width:110px}
+.mktform input{font:inherit;padding:6px 8px;border:1px solid var(--line,#d9d4c7);border-radius:8px;width:100%;box-sizing:border-box}
+.mktform .btn{flex:0 0 auto}
 .picksp{font-size:.8rem;color:var(--muted);margin-top:2px}
 .flushEditHint{flex-basis:100%;margin:2px 0 0}
 .culline{font-size:.85rem;color:var(--muted);margin:0 0 8px;padding:0 4px}
