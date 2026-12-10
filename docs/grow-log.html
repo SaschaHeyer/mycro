@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-08","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-10","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -485,6 +485,7 @@
       <option value="ended">Hide lost and finished</option>
       <option value="all">Show all runs</option>
     </select>
+    <button id="roundBtn" class="mini" type="button" style="display:none">🧺 Harvest round</button>
     <span id="listCount" class="muted"></span>
   </div>
   <div id="endedHint" class="note no-print" style="display:none;margin:0 0 12px;font-size:.9rem"></div>
@@ -1450,7 +1451,9 @@ document.addEventListener('input',function(e){
 document.addEventListener('click',function(e){
   var btn=e.target && e.target.closest && e.target.closest('.flushSlipUse'); if(!btn) return;
   var el=btn.closest('.flushSlip'); var label=el && el.previousElementSibling;
-  var input=label && label.querySelector('#yieldInput, .flushInput'); if(!input) return;
+  var input=label && label.querySelector('#yieldInput, .flushInput');
+  if(!input){ var row=btn.closest('.roundRow'); input=row && row.querySelector('.roundInput'); }
+  if(!input) return;
   input.value=flushInputValue(+btn.getAttribute('data-g'));
   input.dispatchEvent(new Event('input',{bubbles:true}));
   if(window.track) try{ track('growlog_flush_slip_fix',{}); }catch(_){}
@@ -3208,6 +3211,92 @@ function revealBatch(id){
 function batchMatchesFind(b,q){
   return [b.name,b.code,speciesLabel(b),supplierOf(b)].some(function(x){ return x && String(x).toLowerCase().indexOf(q)>=0; });
 }
+/* ---- harvest round (I204) ----
+   A farm logging a harvest day opened the app, typed a run into Find, pressed Record harvest,
+   saved, and did it again: 16 times in 90 minutes. The round lists every bag that can give a
+   flush (fruiting, or harvested and not marked finished) with one weight box each and one
+   "picked on" day; one save adds a flush to each bag that has a number. Empty boxes write
+   nothing. Each flush goes through appendFlush(), the same path as the card's own form, and
+   the wrong-unit catcher (I190b) reads every box. Our seeded examples are left out as soon as
+   the grower has a bag of their own in the list. Typed values survive a Find or a re-render. */
+var roundOpen=false, roundVals={}, roundDay='';
+function roundEligible(b){ return b.stage==='fruiting' || (b.stage==='harvested' && !isFinishedRun(b)); }
+function roundRuns(){
+  var all=state.batches.filter(roundEligible);
+  var own=all.filter(function(b){ return !isSeededBatch(b); });
+  return (own.length ? own : all).slice().sort(function(a,b){
+    return String(a.name).localeCompare(String(b.name), undefined, {numeric:true, sensitivity:'base'}); });
+}
+function roundRowHtml(b){
+  var n=(b.flushes||[]).length, last=n ? b.flushes[n-1] : null, d=lastPickDay(b);
+  var info = speciesLabel(b)+' · flush '+(n+1)+(n && last!=null ? ' · last '+fmtWt(last)+(d && n ? ' on '+d : '') : ' · first harvest');
+  var v=Object.prototype.hasOwnProperty.call(roundVals,b.id) ? roundVals[b.id] : '';
+  return '<div class="roundRow" data-id="'+esc(b.id)+'"><label><span class="rname"><b>'+esc(b.name)+'</b> <span class="muted">'+esc(info)+'</span></span>'+
+    '<input class="roundInput" type="number" step="any" min="0" inputmode="decimal" autocomplete="off" data-id="'+esc(b.id)+'" value="'+esc(v)+'" aria-label="'+esc(b.name)+' weight in '+unit+'"> '+unit+'</label>'+
+    '<span class="hint flushSlip" style="display:none"></span></div>';
+}
+function roundHtml(q){
+  var runs=roundRuns(), shown=q ? runs.filter(function(b){ return batchMatchesFind(b,q); }) : runs;
+  var hidden=runs.length-shown.length;
+  return '<form id="roundForm" class="roundForm note" onsubmit="return saveRound(event)">'+
+    '<p style="margin:0 0 8px"><b>🧺 Harvest round.</b> Type what came off each bag in '+unit+' and leave the rest empty. One save adds a flush to every bag with a number.</p>'+
+    '<label class="yl">Picked on <input id="roundDay" type="date" value="'+esc(roundDay||today())+'" max="'+today()+'"></label>'+
+    (shown.length ? shown.map(roundRowHtml).join('') : '<p class="note">No bag in the round matches that. Clear Find to see all '+runs.length+'.</p>')+
+    (hidden ? '<p class="muted" style="margin:6px 0">'+countWord(hidden,'bag')+' not shown by Find. Numbers typed for them are kept.</p>' : '')+
+    '<div style="margin-top:10px"><button id="roundSave" class="mini solid" type="submit" disabled>Save harvests</button> '+
+    '<button class="mini ghosty" type="button" data-round="close">Close</button></div></form>';
+}
+function roundFilled(){
+  return roundRuns().filter(function(b){
+    var v=parseFloat(roundVals[b.id]); return Object.prototype.hasOwnProperty.call(roundVals,b.id) && isFinite(v) && v>0;
+  });
+}
+function paintRoundCount(){
+  var btn=$('roundSave'); if(!btn) return;
+  var n=roundFilled().length;
+  btn.disabled=!n; btn.textContent = n ? 'Save '+countWord(n,'harvest') : 'Save harvests';
+  [].forEach.call(document.querySelectorAll('#roundForm .roundInput'), paintRoundSlip);
+}
+function paintRoundSlip(input){
+  var row=input.closest('.roundRow'); var el=row && row.querySelector('.flushSlip'); if(!el) return;
+  var b=find(input.getAttribute('data-id')), v=parseFloat(input.value);
+  var sl=(b && isFinite(v) && v>0) ? flushSlipFor(b, gFromInput(v), v) : null;
+  if(!sl){ el.style.display='none'; el.innerHTML=''; return; }
+  el.innerHTML=slipHintHtml(sl); el.style.display='block';
+  var key=b.id+':round';
+  if(!slipShown[key]){ slipShown[key]=1; if(window.track) try{ track('growlog_flush_slip',{mode:'round', alt:sl.alts.length}); }catch(_){} }
+}
+function openRound(){
+  roundOpen=true; roundVals={}; roundDay=today(); editingYieldId=null; renderBatchList();
+  var first=document.querySelector('#roundForm .roundInput'); if(first) try{ first.focus(); }catch(_){}
+  if(window.track) try{ track('growlog_round_open',{n:roundRuns().length}); }catch(_){}
+}
+function closeRound(){ roundOpen=false; roundVals={}; renderBatchList(); }
+function saveRound(e){
+  if(e) e.preventDefault();
+  var runs=roundFilled(); if(!runs.length) return false;
+  var day=roundDay||today(), firsts=0;
+  runs.forEach(function(b){
+    var g=gFromInput(parseFloat(roundVals[b.id]));
+    if(!appendFlush(b, g, day)) firsts++;
+    if(window.track) try{ track('growlog_harvest',{flush:b.flushes.length, round:1}); }catch(_){}
+  });
+  roundOpen=false; roundVals={};
+  save(); render();
+  if(window.track) try{ track('growlog_round_save',{n:runs.length, first:firsts}); }catch(_){}
+  var c=$('listCount'); if(c) c.textContent='Logged '+countWord(runs.length,'harvest')+' from the round';
+  if(firsts) showNudge('harvest');
+  return false;
+}
+document.addEventListener('input',function(e){
+  var t=e.target; if(!t) return;
+  if(t.classList && t.classList.contains('roundInput')){ roundVals[t.getAttribute('data-id')]=t.value; paintRoundCount(); }
+  else if(t.id==='roundDay'){ roundDay = isIsoDay(t.value) && t.value<=today() ? t.value : today(); }
+});
+document.addEventListener('click',function(e){
+  var t=e.target && e.target.closest && e.target.closest('[data-round="close"]'); if(t){ closeRound(); return; }
+  if(e.target && e.target.id==='roundBtn') openRound();
+});
 function renderBatchList(){
   var list=$('batchList'), bar=$('listBar');
   if(!state.batches.length){ list.innerHTML=''; bar.style.display='none'; $('empty').style.display='block'; return; }
@@ -3228,6 +3317,9 @@ function renderBatchList(){
     : hid.length ? [hidLost ? countWord(hidLost,'lost run','lost runs') : '', hidDone ? countWord(hidDone,'finished bag','finished bags') : '']
         .filter(Boolean).join(' and ')+' hidden, still counted' : '';
   try{ renderEndedHint(); }catch(_){}
+  var rb=$('roundBtn'), rn=roundRuns().length;
+  if(rb){ rb.style.display = (rn>=2 && !roundOpen) ? '' : 'none'; }
+  if(roundOpen){ if(!rn){ roundOpen=false; } else { list.innerHTML=roundHtml(q); paintRoundCount(); return; } }
   list.innerHTML = shown.length ? sortBatches(shown,listSortChoice()).map(batchHtml).join('')
     : q ? '<p class="note">No batch matches that. Clear the box to see all '+state.batches.length+'.</p>'
     : '<p class="note">Every run in this log is hidden by the list setting above. Choose Show all runs to see them.</p>';
@@ -3384,15 +3476,11 @@ function saveFlushEdit(e,id){
   if(window.track) try{ track('growlog_flush_edit',{n:next.length,was:old.length,changed:changed,dated:dated}); }catch(_){}
   return false;
 }
-function saveYield(e,id){
-  e.preventDefault();
-  var b=find(id); if(!b) return false;
-  var v=parseFloat($('yieldInput').value);
-  if(!isFinite(v)||v<0) return false;
-  var g=gFromInput(v);
+/* ONE way a flush is added (the card's harvest form and the harvest round both call it).
+   Returns whether the run had been harvested before. */
+function appendFlush(b, g, day){
   var wasHarvested = b.stage==='harvested';
   // The day it was picked: today unless the grower says otherwise. Never the future, never before spawning.
-  var dEl=$('yieldDate'), day=dEl ? dEl.value : '';
   if(!isIsoDay(day) || day>today() || day<b.inoculatedOn) day=today();
   var days=flushDays(b);      // read before the append: an undated last flush is still reading stageSince
   b.flushes=(Array.isArray(b.flushes)?b.flushes:[]).concat([g]);
@@ -3402,6 +3490,15 @@ function saveYield(e,id){
   // A flush typed in late must not pull the run's harvest day backwards.
   if(wasHarvested){ if(!isIsoDay(b.stageSince) || day>b.stageSince) b.stageSince=day; }
   else moveStage(b, 'harvested', day);
+  return wasHarvested;
+}
+function saveYield(e,id){
+  e.preventDefault();
+  var b=find(id); if(!b) return false;
+  var v=parseFloat($('yieldInput').value);
+  if(!isFinite(v)||v<0) return false;
+  var dEl=$('yieldDate');
+  var wasHarvested=appendFlush(b, gFromInput(v), dEl ? dEl.value : '');
   editingYieldId=null; yieldMode='append'; save(); render();
   if(window.track) try{ track('growlog_harvest',{flush:b.flushes.length}); }catch(_){}
   // Only nudge on the first harvest of a batch (the aha moment), not on every extra flush.
@@ -4894,6 +4991,11 @@ table.strain td.pub{color:var(--muted);white-space:nowrap}
 .listbar label{font-weight:700;margin:0}
 .listbar select,.listbar input{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--surface,#fff);color:inherit;width:auto}
 .listbar input{flex:1;min-width:140px}
+.roundForm .roundRow{padding:6px 0;border-top:1px solid var(--line,#eee)}
+.roundForm .roundRow label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-weight:400}
+.roundForm .rname{flex:1 1 220px}
+.roundForm .roundInput{width:7em;font:inherit;padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px}
+.roundForm .flushSlip{display:block;color:#a14b00;margin:2px 0 4px}
 .mini{font:inherit;font-size:.84rem;font-weight:700;padding:7px 12px;border-radius:999px;
   border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:.15s}
 .mini:hover{background:var(--surface-2)}
