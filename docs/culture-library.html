@@ -245,6 +245,14 @@
   </div>
 
   <!-- Lineage -->
+  <!-- Find (I205): asked for by a farm looking up its last source on a phone, where there is no
+       Ctrl+F. Matches codes, species, supplier, their batch, place, grain and notes; the tree is
+       swapped for a flat list, newest first, each row with a way back to its place in the tree. -->
+  <div id="libFindBar" class="listbar no-print" style="display:none">
+    <input id="libFind" type="search" placeholder="Find a source or culture" aria-label="Find a source or culture" autocomplete="off" maxlength="40">
+    <span id="libFindCount" class="muted"></span>
+  </div>
+  <div id="libFindList"></div>
   <div id="tree"></div>
   <p id="empty" class="note" style="display:none">No sources yet. Log your first one above — or
     <a href="#" id="seedLink">load a sample library</a> to see how lineage and traceback work.</p>
@@ -1975,7 +1983,7 @@ function saveEdit(id){
 function sourceCardHtml(s){
   var kids = liveCultures().filter(function(c){ return c.parentKind==='source' && c.parentId===s.id; });
   var d = liveDescendants(s.id);
-  var h = '<div class="srccard">';
+  var h = '<div class="srccard" id="src-'+esc(s.id)+'">';
   h += '<div class="shead"><code class="scode">'+esc(s.code)+'</code>'+
     '<span class="sname">'+esc(s.sci || (SPECIES[s.species]||SPECIES.other).sci || SPECIES[s.species].label)+'</span>'+
     '<span class="chip '+(s.kind==='wild'?'chip-wild':'chip-buy')+'">'+(s.kind==='wild'?'🌲 Wild sample':'📦 Purchased / given')+'</span></div>';
@@ -2007,6 +2015,63 @@ function sourceCardHtml(s){
   h += '</div>';
   return h;
 }
+var libFindText='', libFindUsed=false;
+function libMatchText(x, isSrc){
+  var bk = isSrc && x.contactId ? contactOf(x.contactId) : null;
+  var parts = [x.code, x.notes];
+  if(isSrc) parts = parts.concat([x.sci, (SPECIES[x.species]||{}).label, x.supplier, bk && bk.name, x.vendorBatch, x.location]);
+  else parts = parts.concat([speciesLabelOf(x), grainOf(x), (CTYPE[x.type]||{}).label]);
+  return parts.filter(Boolean).join(' \n ').toLowerCase();
+}
+function libMatches(q){
+  var out=[];
+  state.sources.forEach(function(x){ if(libMatchText(x,true).indexOf(q)>=0) out.push({src:true, x:x, d:x.acquiredAt||''}); });
+  state.cultures.forEach(function(x){ if(libMatchText(x,false).indexOf(q)>=0) out.push({src:false, x:x, d:x.createdAt||''}); });
+  // Newest first: the question this was asked for is "what was our LAST source called?"
+  out.sort(function(a,b){ return a.d<b.d ? 1 : a.d>b.d ? -1 : String(b.x.code).localeCompare(String(a.x.code), undefined, {numeric:true}); });
+  return out;
+}
+function libFindRowHtml(m){
+  var x=m.x, arch=isArchived(x);
+  var what = m.src ? (x.kind==='wild' ? '🌲 Wild source' : '📦 Source') : CTYPE[x.type].icon+' '+CTYPE[x.type].label;
+  var sp = m.src ? ((SPECIES[x.species]||SPECIES.other).label + (x.species==='other' && x.sci ? ' ('+x.sci+')' : '')) : speciesLabelOf(x);
+  var bk = m.src && x.contactId ? contactOf(x.contactId) : null, who = m.src ? (bk ? bk.name : x.supplier) : '';
+  return '<div class="findrow"><div><code class="ncode">'+esc(x.code)+'</code> <span class="muted">'+esc(what)+'</span>'+
+    (!m.src ? ' '+statusChip(x.status) : '')+(arch ? ' <span class="chip">🗄 archived</span>' : '')+'</div>'+
+    '<div class="nmeta">'+esc(sp||'')+' · '+(m.src?'logged ':'made ')+esc(m.d)+(who ? ' · from '+esc(who) : '')+'</div>'+
+    (arch ? '' : '<button class="mini" data-act="findgo" data-id="'+esc(x.id)+'" data-src="'+(m.src?1:0)+'">Show in the tree</button>')+'</div>';
+}
+function renderLibFind(){
+  var bar=$('libFindBar'), out=$('libFindList'), tree=$('tree');
+  var n = state.sources.length + state.cultures.length;
+  bar.style.display = n>1 ? '' : 'none';
+  if($('libFind').value!==libFindText) $('libFind').value=libFindText;
+  var q = n>1 ? libFindText.trim().toLowerCase() : '';
+  if(!q){ out.innerHTML=''; $('libFindCount').textContent=''; tree.style.display=''; return; }
+  var ms=libMatches(q);
+  tree.style.display='none';
+  $('libFindCount').textContent = ms.length+' found';
+  out.innerHTML = ms.length ? ms.map(libFindRowHtml).join('')
+    : '<p class="note">Nothing matches that. Clear the box to see the whole library.</p>';
+}
+function findGo(id, isSrc){
+  libFindText=''; render();
+  scanFocus(function(){ return document.getElementById((isSrc?'src-':'node-')+id); }, function(e){
+    if(e.classList.contains('scanned')) return;
+    e.classList.add('scanned');
+    var tag=document.createElement('div'); tag.className='scanline'; tag.textContent='↓ The one you found';
+    e.insertBefore(tag, e.firstChild);
+  });
+}
+document.addEventListener('input',function(e){
+  if(!e.target || e.target.id!=='libFind') return;
+  libFindText=e.target.value; renderLibFind();
+  if(!libFindUsed && libFindText){ libFindUsed=true; if(window.track) try{ track('culture_find',{}); }catch(_){} }
+});
+document.addEventListener('click',function(e){
+  var t=e.target && e.target.closest && e.target.closest('[data-act="findgo"]');
+  if(t){ e.preventDefault(); findGo(t.getAttribute('data-id'), t.getAttribute('data-src')==='1'); }
+});
 function render(){
   var h = liveSources().map(sourceCardHtml).join('');
   var orph = orphanRoots();
@@ -2018,6 +2083,7 @@ function render(){
   var nLive = liveSources().length + liveCultures().length;
   $('empty').style.display = nLive ? 'none' : 'block';
   $('emptyArchived').style.display = (!nLive && archivedCount()) ? 'block' : 'none';
+  try{ renderLibFind(); }catch(_){}
 }
 function orphanCardHtml(roots){
   var n = 0;
@@ -2921,6 +2987,11 @@ function ownWorkCount(){
 .smeta2{color:var(--muted);font-size:.82rem;margin:7px 0 0;font-weight:600}
 .node{border-left:2px solid var(--line);padding:10px 0 2px 12px;margin-top:10px}
 .node.scanned{border-left-color:var(--brand,#C0562C);background:rgba(192,86,44,.06);border-radius:0 8px 8px 0}
+.srccard.scanned{border-color:var(--brand,#C0562C);background:rgba(192,86,44,.06)}
+.findrow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0 0 8px}
+.findrow .mini{margin-top:6px}
+#libFindBar{display:flex;gap:10px;align-items:center;margin:0 0 12px}
+#libFind{flex:1;min-width:0;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:8px}
 .scanline{font-size:.8rem;font-weight:700;color:var(--brand-ink,#9a4a1f);margin-bottom:4px}
 .scanmiss{background:#fbf3ee;border:1px solid #ecd2c3;border-radius:10px;padding:10px 12px;font-size:.92rem;margin:0 0 12px}
 .node.blocknode{border-left-style:dashed}
