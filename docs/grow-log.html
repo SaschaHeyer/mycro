@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-10","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-11","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -39,6 +39,9 @@
 {"@type":"Question","name":"Why track the cause of a mushroom contamination, not just the rate?","acceptedAnswer":{"@type":"Answer","text":"A contamination rate tells you how often you lose a run; it never tells you what to change. Green mould on grain, a bacterial wet spot in a block and cobweb in the fruiting room have three different fixes, so a single percentage groups together problems that have nothing to do with each other. Record what went wrong and which stage the run was in when it went, and the same losses turn into a shortlist: this mould took this many blocks, at this point in the grow, and cost this much. The free Mycro grow log asks for the cause when you mark a run contaminated, keeps the stage it was in before the mark overwrites it, and ranks your losses by the blocks they took. Losses you could not identify stay in the total and are counted separately, because a guessed cause is worse than a gap."}},{"@type":"Question","name":"How long does mushroom colonization take?","acceptedAnswer":{"@type":"Answer","text":"Oyster mushrooms typically colonize a supplemented sawdust or straw block in 10–14 days; king oyster, lion's mane and chestnut in roughly 14–21 days; shiitake sawdust blocks can take 35–70 days. The grow log flags a batch that is sitting in colonization longer than typical for its species."}},{"@type":"Question","name":"How do I track how much I harvest each week?","acceptedAnswer":{"@type":"Answer","text":"Log each flush with the day you picked it. The free Mycro grow log keeps that day beside the weight, so a run that gave three flushes over a month shows three dated harvests, not one total. It then adds up what came off each week, Monday to Sunday, split by species, which is the number a market stall or a weekly delivery is planned on. Flushes logged with no day are counted separately until you date them, never spread across weeks as a guess."}}]}
 </script>
 <script src="/visit.js" defer></script>
+<style>
+.toolswitch .navprint{margin-left:auto;flex:0 0 auto;font:inherit;font-weight:700;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1.5px solid var(--brand,#C0562C);color:var(--brand,#C0562C);background:#fff;cursor:pointer}
+</style>
 </head>
 <body>
 
@@ -53,7 +56,7 @@
     <a href="#waitlist" class="btn" style="padding:8px 16px;font-size:.92rem">Get early access</a>
   </div>
 </div>
-<div class="wrap toolswitch" aria-label="Switch tool"><a href="grow-log.html" aria-current="page">🍄 Grow Log</a><a href="culture-library.html">🧬 Culture Library</a></div>
+<div class="wrap toolswitch" aria-label="Switch tool"><a href="grow-log.html" aria-current="page">🍄 Grow Log</a><a href="culture-library.html">🧬 Culture Library</a><button type="button" class="navprint no-print" id="navPrint" title="Print labels: always here, however far down the page you are">🏷 Print</button></div>
 </nav>
 
 <header class="wrap" style="padding:40px 20px 6px;max-width:820px">
@@ -2944,6 +2947,30 @@ function actionsHtml(b){
     '<button class="mini ghosty" data-act="delete" data-id="'+b.id+'">Delete</button>';
 }
 
+/* ---- when the run reached its stage (I205) ----
+   A farm asked how long a king trumpet run had sat in the fruiting tent and the card only showed
+   the spawn date: stageSince was stored and never printed. Display only, never a flag: the
+   four-week fruiting flag (I193) stays the one place that judges it. A run never moved past
+   inoculation says nothing here, because its spawn date is already on the line above. */
+function stageLineText(b){
+  if(!isIsoDay(b.stageSince)) return '';
+  var since=daysSince(b.stageSince), f=fruitDay(b), cd=coloniseDays(b);
+  var dayWord=function(n){ return n===0 ? 'today' : n+' day'+(n===1?'':'s'); };
+  if(b.stage==='colonizing' || b.stage==='fruiting'){
+    var t=STAGE_LABEL[b.stage]+' since '+fmtDay(b.stageSince)+' ('+dayWord(since)+(since===0?'':' in this stage')+')';
+    if(b.stage==='fruiting' && cd!=null) t+=' · '+cd+' day'+(cd===1?'':'s')+' from spawn to fruiting';
+    return t;
+  }
+  if(b.stage==='inoculated') return b.stageSince!==b.inoculatedOn ? 'Inoculated stage since '+fmtDay(b.stageSince)+' ('+dayWord(since)+')' : '';
+  if(b.stage==='harvested') return f ? 'Into fruiting '+fmtDay(f)+(cd!=null?' ('+cd+' day'+(cd===1?'':'s')+' after spawning)':'') : '';
+  if(b.stage==='contaminated') return 'Marked lost '+fmtDay(b.stageSince)+(f?' · had been in fruiting since '+fmtDay(f):'');
+  return '';
+}
+function stageLineHtml(b){
+  try{ var t=stageLineText(b); return t ? '<div class="stageline">'+esc(t)+'</div>' : ''; }
+  catch(_){ return ''; }   // a card clue must never throw: render() reseeds the sample farm if paint() does (I191)
+}
+
 function batchHtml(b){
   var sp=SPECIES[b.species];
   var be=beOf(b);
@@ -3068,7 +3095,7 @@ function batchHtml(b){
     '<div class="bhead"><div><span class="bname">'+esc(b.name||'Untitled batch')+'</span> '+
       '<span class="chip '+chipCls+'">'+(b.stage==='contaminated' && causeOf(b)==='stalled' ? 'Stalled' : STAGE_LABEL[b.stage])+'</span></div>'+
       '<span class="bsp">'+esc(speciesLabel(b))+'</span></div>'+
-    '<div class="bmeta">'+meta+'</div>'+
+    '<div class="bmeta">'+meta+'</div>'+ stageLineHtml(b)+
     stepperHtml(b)+ culLine + beLine + lossLine + costLine + delLine + odLine + notes +
     '<div class="bactions">'+actionsHtml(b)+'</div>'+
   '</div>';
@@ -3770,8 +3797,15 @@ function startFreshFlow(){
     + 'This removes ' + list + ' from this device'
     + ((window.MycroAccount && MycroAccount.signedIn()) ? ' and from your account' : '')
     + '.\n\nKept: ' + (keeps.length>1 ? keeps.slice(0,-1).join(', ')+' and '+keeps[keeps.length-1] : keeps[0]) + '.'
-    + '\n\nA full copy of everything was just handed to your browser as mycro-log-backup.json. If you cannot see it in your downloads yet, press Cancel: nothing is removed until you press OK.';
-  if(!confirm(msg)) return false;
+    + '\n\nA full copy of everything was just handed to your browser as mycro-log-backup.json. If you cannot see it in your downloads yet, press Cancel.'
+    + '\n\nTo clear, type CLEAR below and press OK. Nothing is removed otherwise.';
+  // (I205) A typed word, not an OK: a paying farm told us they were afraid of the day they hit this
+  // by accident, and a confirm box is one more tap on a phone. Anything but the word removes nothing.
+  var typed = prompt(msg, '');
+  if(typed==null || String(typed).trim().toUpperCase()!=='CLEAR'){
+    if(typed!=null && String(typed).trim()) alert('Nothing was removed. Type CLEAR, exactly, to start fresh.');
+    return false;
+  }
   state = freshState();
   editingYieldId=null; editingCostId=null; editingLinkId=null; editingContamId=null; editingSpNameId=null; editingBatchId=null; splittingId=null;
   save(); render();
@@ -4497,6 +4531,13 @@ function labelDoc(title, n, hint, body, opts){
     '})();<\/script>'+
     '</body></html>';
 }
+/* (I205) The label button sits in the toolbar near the top of a long page, and a farm that prints after
+   every few entries kept scrolling past it. The sticky bar carries the same button: it presses the real
+   one, so there is still one print path. */
+$('navPrint').addEventListener('click',function(){
+  if(window.track) try{ track('growlog_nav_print',{}); }catch(_){}
+  $('printLabels').click();
+});
 $('printLabels').addEventListener('click',function(){
   var html=buildLabelSheet();
   if(!html){ alert('Add a batch first — labels are generated from the batches you are running.'); return; }
@@ -4945,6 +4986,7 @@ render();
 .bname{font-weight:750;font-size:1.05rem;letter-spacing:-.01em}
 .bsp{color:var(--muted);font-size:.88rem;font-weight:600}
 .bmeta{color:var(--muted);font-size:.86rem;margin:4px 0 12px}
+.stageline{color:var(--ink);font-size:.86rem;margin:-8px 0 12px}
 .chip{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px;
   vertical-align:middle;letter-spacing:.02em}
 .chip-inoc{background:#EDEAE3;color:#6B6457}
