@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mushroom Yield per Square Foot and per Block, by Species</title>
-<meta name="description" content="Mushroom yield per square foot and per block for oyster, lion's mane, king oyster and shiitake, worked out from dry substrate, BE and shelf layout.">
+<meta name="description" content="Mushroom yield per square foot and per block for oyster, lion's mane, king oyster and shiitake, with a free calculator for your own racks and shelves.">
 <meta name="keywords" content="mushroom yield per square foot, oyster mushroom yield per square foot, mushroom yield per bag, mushroom yield per block, how many pounds of mushrooms per square foot, mushroom farm yield, mushroom grow room capacity, mushroom yield per pound of substrate">
 <link rel="canonical" href="https://usemycro.com/guides/mushroom-yield-per-square-foot.html">
 <meta property="og:type" content="article">
@@ -22,7 +22,7 @@
 "description":"How to work out mushroom yield per square foot of fruiting room and per block: dry substrate per square foot, biological efficiency and how often the racks turn over, with the figures for oyster, lion's mane, king oyster and shiitake and a whole-farm worked example.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
-"datePublished":"2026-09-19","dateModified":"2026-09-19",
+"datePublished":"2026-09-19","dateModified":"2026-12-13",
 "mainEntityOfPage":"https://usemycro.com/guides/mushroom-yield-per-square-foot.html",
 "image":"https://usemycro.com/og.png"}
 </script>
@@ -137,6 +137,56 @@
       number to use when you are sizing racks. They are not what a farm produces per square foot of
       building.</p>
 
+    <div class="panel" id="yfCalc" style="margin:18px 0">
+      <h3><span class="step">↳</span> Work out the yield of your own racks</h3>
+      <p class="muted" style="font-size:.95rem;margin:.2em 0 1em">Put in your shelving and blocks. Picking a
+        species fills in its BE range and turns from the tables above; change any number to your own. It opens
+        on the oyster rack worked through on this page.</p>
+      <div class="field"><label for="yf-sp">Species</label>
+        <select id="yf-sp">
+          <option value="oyster" selected>Blue oyster</option>
+          <option value="lionsmane">Lion's mane</option>
+          <option value="king">King oyster</option>
+          <option value="shiitake">Shiitake</option>
+          <option value="other">Something else (type your own BE and turns)</option>
+        </select></div>
+      <div class="inline-grid">
+        <div class="field"><label for="yf-dry">Dry substrate per block (lb)</label>
+          <input id="yf-dry" type="number" step="any" min="0" value="2">
+          <span class="hint">A 4.5–5 lb block carries about 2 lb dry. 1 kg = 2.2 lb.</span></div>
+        <div class="field"><label for="yf-blocks">Blocks per shelf</label>
+          <input id="yf-blocks" type="number" step="1" min="0" value="12"></div>
+        <div class="field"><label for="yf-tiers">Shelves (tiers) per rack</label>
+          <input id="yf-tiers" type="number" step="1" min="0" value="5"></div>
+        <div class="field"><label for="yf-floor">Floor one rack claims (sq ft)</label>
+          <input id="yf-floor" type="number" step="any" min="0" value="12">
+          <span class="hint">Its own footprint plus half the aisle beside it.</span></div>
+        <div class="field"><label for="yf-belo">BE, low end (%)</label>
+          <input id="yf-belo" type="number" step="any" min="0" value="75"></div>
+        <div class="field"><label for="yf-behi">BE, high end (%)</label>
+          <input id="yf-behi" type="number" step="any" min="0" value="100">
+          <span class="hint">Same as the low end if you know your own BE.</span></div>
+        <div class="field"><label for="yf-turns">Turns per year</label>
+          <input id="yf-turns" type="number" step="any" min="0" value="10">
+          <span class="hint">52 divided by the weeks a block sits on a fruiting shelf.</span></div>
+        <div class="field"><label for="yf-occ">Shelves full, on average (%)</label>
+          <input id="yf-occ" type="number" step="any" min="0" max="100" value="100">
+          <span class="hint">100% is the ceiling in the tables. The farm example below uses 85%.</span></div>
+      </div>
+      <div class="kpis" style="margin-top:16px">
+        <div class="kpi"><div class="v" id="yf-k-dry">–</div><div class="l">Dry substrate per sq ft of floor</div></div>
+        <div class="kpi"><div class="v" id="yf-k-block">–</div><div class="l">Fresh yield per block</div></div>
+        <div class="kpi"><div class="v" id="yf-k-turn">–</div><div class="l">Per sq ft, one turn</div></div>
+        <div class="kpi"><div class="v" id="yf-k-year">–</div><div class="l">Per sq ft, per year</div></div>
+        <div class="kpi"><div class="v" id="yf-k-rack">–</div><div class="l">Per rack, per year</div></div>
+        <div class="kpi"><div class="v" id="yf-k-m2">–</div><div class="l">Per square metre, per year</div></div>
+      </div>
+      <p id="yf-note" class="muted" style="margin:12px 0 0;font-size:.9rem"></p>
+      <p class="muted" style="margin:10px 0 0;font-size:.9rem">These are fruiting-room numbers. Incubation,
+        prep and packing floor come on top, as the next section shows. To replace the BE range with the one
+        you actually get, weigh each flush in the free <a href="../grow-log.html">Grow Log</a>.</p>
+    </div>
+
     <h2>Why a whole farm yields far less per square foot</h2>
     <p>Blocks colonise somewhere else before they fruit, substrate has to be mixed, bagged and sterilised,
       harvests have to be weighed, chilled and packed, and none of that floor ever grows a mushroom. Racks
@@ -231,6 +281,67 @@
 </div></footer>
 
 <script src="../waitlist.js?v=2"></script>
+<script>
+(function(){
+  // Yield per square foot = dry substrate per sq ft x BE x turns per year (x occupancy).
+  // SPECIES rows are the Step 2/3 tables above, word for word: a test reads both and
+  // fails if they drift apart.
+  var SPECIES = {
+    oyster:    {lo:75, hi:100, turns:10},
+    lionsmane: {lo:50, hi:75,  turns:12},
+    king:      {lo:50, hi:75,  turns:12},
+    shiitake:  {lo:75, hi:125, turns:4}
+  };
+  var LB_SQFT_TO_KG_M2 = 4.88243;
+  function $(id){ return document.getElementById(id); }
+  function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : NaN; }
+  function fmt(n){
+    if (n >= 100) return Math.round(n).toLocaleString('en-US');
+    var r = Math.round(n * 10) / 10;
+    return String(r);
+  }
+  function range(lo, hi, unit){
+    var a = fmt(lo), b = fmt(hi);
+    return (a === b ? a : a + '–' + b) + ' ' + unit;
+  }
+  function blank(){
+    ['yf-k-dry','yf-k-block','yf-k-turn','yf-k-year','yf-k-rack','yf-k-m2'].forEach(function(id){ $(id).textContent = '–'; });
+  }
+  function calc(){
+    var dry = num('yf-dry'), blocks = num('yf-blocks'), tiers = num('yf-tiers'), floor = num('yf-floor');
+    var lo = num('yf-belo'), hi = num('yf-behi'), turns = num('yf-turns'), occ = num('yf-occ');
+    var note = $('yf-note'); note.textContent = '';
+    if (!isFinite(hi)) hi = lo;
+    if (!isFinite(occ)) occ = 100;
+    if (!(dry > 0 && blocks > 0 && tiers > 0 && floor > 0 && lo >= 0 && turns >= 0)) { blank(); return; }
+    if (hi < lo) { var t = lo; lo = hi; hi = t; }
+    occ = Math.min(Math.max(occ, 0), 100) / 100;
+    var perSqft = dry * blocks * tiers / floor;
+    var bl = lo / 100, bh = hi / 100;
+    $('yf-k-dry').textContent = fmt(perSqft) + ' lb';
+    $('yf-k-block').textContent = range(dry * bl, dry * bh, 'lb');
+    $('yf-k-turn').textContent = range(perSqft * bl, perSqft * bh, 'lb');
+    $('yf-k-year').textContent = range(perSqft * bl * turns * occ, perSqft * bh * turns * occ, 'lb');
+    var rack = dry * blocks * tiers * turns * occ;
+    $('yf-k-rack').textContent = range(rack * bl, rack * bh, 'lb');
+    $('yf-k-m2').textContent = range(perSqft * bl * turns * occ * LB_SQFT_TO_KG_M2, perSqft * bh * turns * occ * LB_SQFT_TO_KG_M2, 'kg');
+    if (hi > 150) note.textContent = 'A BE above 150% is far outside any published range. Check that the yield and the dry weight are in the same unit.';
+    else if (turns > 26) note.textContent = 'More than 26 turns a year means a block spends under two weeks on a fruiting shelf. Check the weeks.';
+  }
+  $('yf-sp').addEventListener('change', function(){
+    var s = SPECIES[this.value];
+    if (s) { $('yf-belo').value = s.lo; $('yf-behi').value = s.hi; $('yf-turns').value = s.turns; }
+    calc();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#yfCalc input'), function(el){
+    el.addEventListener('input', calc);
+  });
+  window.mycroYieldArea = { SPECIES: SPECIES, calc: calc };
+  calc();
+})();
+</script>
+<script src="/tooluse.js?v=2"></script>
+<script>mycroToolUse("tool_yield_area","#yfCalc");</script>
 <script src="/track.js" defer></script>
 </body>
 </html>
