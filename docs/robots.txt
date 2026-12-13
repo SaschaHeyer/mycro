@@ -1,41 +1,74 @@
-# usemycro.com — all crawlers welcome, including AI search & answer engines.
-# Nothing on this site is disallowed.
+# usemycro.com — search & AI answer engines welcome on public pages.
 
-User-agent: *
-Allow: /
-
-# Named AI / answer-engine crawlers — explicitly allowed (no restrictions).
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: ChatGPT-User
 Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: Perplexity-User
 Allow: /
+Disallow: /api/
+Disallow: /search
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /search
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /search
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /search
+
+User-agent: Bravebot
+Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: Google-Extended
 Allow: /
-
-User-agent: Applebot-Extended
-Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: Bingbot
 Allow: /
+Disallow: /api/
+Disallow: /search
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /search
 
 User-agent: CCBot
 Allow: /
+Disallow: /api/
+Disallow: /search
 
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /search
+
+Host: https://usemycro.com
 Sitemap: https://usemycro.com/sitemap.xml
