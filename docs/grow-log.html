@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-16","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-18","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -4957,6 +4957,15 @@ render();
     if(isFinite(g) && g>0 && g<=100000){
       $('f-dry').value=String(Math.round((unit==='lb' ? g/LB : g/1000)*100)/100); filled.push('dry');
     }
+    // An inoculation day handed over by the timeline planner on the how-long guide (I214).
+    var dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(qs.get('date')||'');
+    if(dm){
+      var dd=new Date(+dm[1],+dm[2]-1,+dm[3]);
+      if(dd.getMonth()===+dm[2]-1 && dd.getFullYear()>=2000 && dd.getTime()<=Date.now()+366*864e5){
+        $('f-date').value=qs.get('date'); filled.push('date');
+      }
+    }
+    var viaTimeline=qs.get('via')==='timeline';
     try{ history.replaceState(null,'',location.pathname+location.hash); }catch(_){}
     if(!filled.length) return;
     renderDryFormHint();
@@ -4966,11 +4975,11 @@ render();
       note.style.cssText='margin:0 0 12px;font-size:.92rem';
       $('addForm').insertBefore(note,$('addForm').firstChild);
     }
-    note.textContent='Filled in from your Grow Calculator batch. Give it a name, check the inoculation date, and press Add batch. Nothing is saved until you do.';
+    note.textContent=viaTimeline ? 'Filled in from the timeline planner. Give it a name, add the dry weight and block count, and press Add batch. Nothing is saved until you do.' : 'Filled in from your Grow Calculator batch. Give it a name, check the inoculation date, and press Add batch. Nothing is saved until you do.';
     $('addForm').scrollIntoView({behavior:'smooth',block:'center'});
     // track.js is deferred and loads after this inline script: resolve it at event time.
     (function fire(tries){
-      if(window.track){ try{ track('growlog_from_calc',{fields:filled.length}); }catch(_){} return; }
+      if(window.track){ try{ track('growlog_from_calc',{fields:filled.length,via:viaTimeline?'timeline':'calc'}); }catch(_){} return; }
       if(tries>0) setTimeout(function(){ fire(tries-1); },250);
     })(40);
   }catch(e){}

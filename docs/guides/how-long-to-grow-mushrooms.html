@@ -22,7 +22,7 @@
 "description":"A stage-by-stage timeline for growing gourmet and medicinal mushrooms — inoculation, colonization, pinning, and fruiting — with real day counts for oyster, lion's mane, shiitake and six more species, and how long agar, liquid culture and grain spawn take before the block.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
-"datePublished":"2026-07-06","dateModified":"2026-11-28",
+"datePublished":"2026-07-06","dateModified":"2026-12-18",
 "mainEntityOfPage":"https://usemycro.com/guides/how-long-to-grow-mushrooms.html",
 "image":"https://usemycro.com/og.png"}
 </script>
@@ -68,7 +68,7 @@
     <b style="color:var(--ink)">Most gourmet mushrooms take 2–5 weeks from inoculation to first harvest.</b> Oyster is fastest at about 3–4 weeks; lion's mane, king oyster and chestnut take 4–5 weeks; and shiitake far longer: 8–14 weeks on sawdust blocks, 6–18 months on hardwood logs. Colonisation is the long part; fruiting itself takes days, not weeks.
   </p>
 
-  <p class="muted" style="font-size:.88rem;margin:10px 0 0">Written by <a href="/#about">Sascha Heyer</a>, who builds Mycro. Updated 28 November 2026.</p>
+  <p class="muted" style="font-size:.88rem;margin:10px 0 0">Written by <a href="/#about">Sascha Heyer</a>, who builds Mycro. Updated 18 December 2026.</p>
 
   <article style="font-size:1.05rem;line-height:1.7">
 
@@ -137,6 +137,26 @@
     <p style="font-size:.9rem" class="muted">*Inoculation to first flush on indoor sawdust/Masters Mix
       blocks. †Reishi and maitake spend extra time forming and maturing their fruit bodies (conks/clusters)
       after colonization. Log-grown shiitake take 6–18 months — the block figures here are for indoor blocks.</p>
+
+    <div class="panel" id="tlCalc" style="margin:18px 0">
+      <h3><span class="step">↳</span> When will my block be ready?</h3>
+      <p class="muted" style="font-size:.95rem;margin:.2em 0 1em">Pick the species and the day you
+        inoculated. The dates come straight from the table above.</p>
+      <div class="inline-grid">
+        <div class="field"><label for="tl-species">Species</label>
+          <select id="tl-species"></select></div>
+        <div class="field"><label for="tl-date">Inoculated on</label>
+          <input id="tl-date" type="date">
+          <span class="hint">Leave it on today to plan a batch you are about to start.</span></div>
+      </div>
+      <div class="kpis" style="margin-top:16px">
+        <div class="kpi"><div class="v" id="tl-k-col">–</div><div class="l">Fully colonised</div></div>
+        <div class="kpi"><div class="v" id="tl-k-harv">–</div><div class="l">First harvest</div></div>
+      </div>
+      <p id="tl-now" class="muted" style="margin:12px 0 0;font-size:.92rem"></p>
+      <p style="margin:14px 0 0"><a id="tl-log" class="btn" href="../grow-log.html">Track this batch in the free Grow Log →</a></p>
+      <p class="muted" style="margin:8px 0 0;font-size:.85rem">Opens the Grow Log with the species and date filled in. Nothing is saved until you press Add batch, and no account is needed.</p>
+    </div>
 
     <div class="note" style="margin:18px 0">
       <b style="color:var(--ink)">The big split:</b> <b>oyster and lion's mane are the fast lane</b>
@@ -231,6 +251,61 @@
     <span class="disclaimer">© 2026 Mycro · Built for small mushroom farms · <a href="https://github.com/SaschaHeyer/mycro-grow">Open source</a></span></div>
 </div></footer>
 
+  <script>
+  /* Ready-date planner (I214). The ranges are READ FROM THE SPECIES TABLE on this page, so the tool
+     and the table can never disagree: change a cell and the planner follows. */
+  (function(){
+    var table=null; document.querySelectorAll('table.spec').forEach(function(t){
+      if(/To first harvest/.test(t.textContent)) table=t; });
+    if(!table) return;
+    // Grow Log species keys; a species the Grow Log has no key for opens it without one.
+    var KEY={"Oyster":"pearl","Lion's Mane":"lions","King Oyster":"king","Chestnut":"chestnut",
+      "Pioppino":"pioppino","Nameko":"nameko","Reishi":"reishi","Shiitake":"shiitake"};
+    function nums(t){ return (t.replace(/,/g,'').match(/\d+(\.\d+)?/g)||[]).map(Number); }
+    var rows=[];
+    table.querySelectorAll('tbody tr').forEach(function(tr){
+      var td=tr.querySelectorAll('td'); if(td.length<3) return;
+      var name=td[0].querySelector('b') ? td[0].querySelector('b').textContent.trim() : td[0].textContent.trim();
+      var c=nums(td[1].textContent), h=nums(td[2].textContent);
+      if(c.length<2||h.length<2) return;
+      var wk=/week/i.test(td[2].textContent) ? 7 : 1;
+      rows.push({name:name, label:td[0].textContent.trim(), col:[c[0],c[1]], harv:[h[0]*wk,h[1]*wk],
+        extra:/\+/.test(td[1].textContent) ? td[1].textContent.split('+')[1].trim() : ''});
+    });
+    window.mycroTimelineRows=rows;
+    var sel=document.getElementById('tl-species'), date=document.getElementById('tl-date');
+    rows.forEach(function(r,i){ var o=document.createElement('option'); o.value=String(i); o.textContent=r.label; sel.appendChild(o); });
+    function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    date.value=iso(new Date());
+    var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function add(d,n){ var x=new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+    function fmt(d){ return d.getDate()+' '+MON[d.getMonth()]; }
+    function span(d,a,b){ return fmt(add(d,a))+' – '+fmt(add(d,b)); }
+    function calc(){
+      var r=rows[+sel.value]; var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date.value||'');
+      var link=document.getElementById('tl-log');
+      if(!r||!m){ ['tl-k-col','tl-k-harv'].forEach(function(id){ document.getElementById(id).textContent='–'; });
+        document.getElementById('tl-now').textContent=''; link.href='../grow-log.html'; return; }
+      var d=new Date(+m[1],+m[2]-1,+m[3]);
+      document.getElementById('tl-k-col').textContent=span(d,r.col[0],r.col[1])+(r.extra?' + '+r.extra:'');
+      document.getElementById('tl-k-harv').textContent=span(d,r.harv[0],r.harv[1]);
+      var today=new Date(); today.setHours(0,0,0,0);
+      var age=Math.round((today-d)/864e5), now=document.getElementById('tl-now');
+      if(age<0) now.textContent='Starts in '+(-age)+' day'+(age===-1?'':'s')+'.';
+      else if(age<r.col[0]) now.textContent='Day '+age+': still colonising. Leave it alone in the dark.';
+      else if(age<=r.col[1]) now.textContent='Day '+age+': inside the colonisation window. Check it is fully white before you start fruiting conditions.';
+      else if(age<r.harv[0]) now.textContent='Day '+age+': it should be colonised. If it is not, it is running slow; see the section below on what sets the timeline.';
+      else if(age<=r.harv[1]) now.textContent='Day '+age+': inside the first-harvest window for '+r.name+'.';
+      else now.textContent='Day '+age+': past the usual first harvest for '+r.name+'. If nothing has pinned, the pinning guide covers why.';
+      var q='from=calc&via=timeline&date='+date.value+(KEY[r.name]?'&sp='+KEY[r.name]:'');
+      link.href='../grow-log.html?'+q+'#addForm';
+    }
+    sel.addEventListener('change',calc); date.addEventListener('input',calc); date.addEventListener('change',calc);
+    calc();
+  })();
+  </script>
+  <script src="/tooluse.js?v=2"></script>
+  <script>mycroToolUse("tool_timeline","#tlCalc");</script>
   <script src="../waitlist.js?v=2"></script>
   <script src="/track.js" defer></script>
 </body>
