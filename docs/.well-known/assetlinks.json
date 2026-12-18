@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.usemycro.growlog",
+        "sha256_cert_fingerprints": ["2D:D8:BC:1B:6C:EF:CC:6E:EB:4E:E3:FB:B9:C3:3E:10:EF:B6:1B:59:0B:16:42:D9:82:75:B7:84:86:E5:C8:1F"]
+      }
+    }]
