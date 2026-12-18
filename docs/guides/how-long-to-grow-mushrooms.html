@@ -22,7 +22,7 @@
 "description":"A stage-by-stage timeline for growing gourmet and medicinal mushrooms — inoculation, colonization, pinning, and fruiting — with real day counts for oyster, lion's mane, shiitake and six more species, and how long agar, liquid culture and grain spawn take before the block.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
-"datePublished":"2026-07-06","dateModified":"2026-12-18",
+"datePublished":"2026-07-06","dateModified":"2026-12-19",
 "mainEntityOfPage":"https://usemycro.com/guides/how-long-to-grow-mushrooms.html",
 "image":"https://usemycro.com/og.png"}
 </script>
@@ -68,7 +68,7 @@
     <b style="color:var(--ink)">Most gourmet mushrooms take 2–5 weeks from inoculation to first harvest.</b> Oyster is fastest at about 3–4 weeks; lion's mane, king oyster and chestnut take 4–5 weeks; and shiitake far longer: 8–14 weeks on sawdust blocks, 6–18 months on hardwood logs. Colonisation is the long part; fruiting itself takes days, not weeks.
   </p>
 
-  <p class="muted" style="font-size:.88rem;margin:10px 0 0">Written by <a href="/#about">Sascha Heyer</a>, who builds Mycro. Updated 18 December 2026.</p>
+  <p class="muted" style="font-size:.88rem;margin:10px 0 0">Written by <a href="/#about">Sascha Heyer</a>, who builds Mycro. Updated 19 December 2026.</p>
 
   <article style="font-size:1.05rem;line-height:1.7">
 
@@ -156,6 +156,8 @@
       <p id="tl-now" class="muted" style="margin:12px 0 0;font-size:.92rem"></p>
       <p style="margin:14px 0 0"><a id="tl-log" class="btn" href="../grow-log.html">Track this batch in the free Grow Log →</a></p>
       <p class="muted" style="margin:8px 0 0;font-size:.85rem">Opens the Grow Log with the species and date filled in. Nothing is saved until you press Add batch, and no account is needed.</p>
+      <p style="margin:12px 0 0"><button type="button" id="tl-ics" class="btn secondary" style="background:transparent;color:var(--ink);border:1px solid var(--line,#d8cfc0)">📅 Add these dates to my calendar</button></p>
+      <p class="muted" style="margin:6px 0 0;font-size:.85rem">Downloads a small calendar file with two reminders: check the block when colonisation should be done, and look for the first harvest. Works with Google, Apple and Outlook calendars. No email needed.</p>
     </div>
 
     <div class="note" style="margin:18px 0">
@@ -302,8 +304,45 @@
     }
     sel.addEventListener('change',calc); date.addEventListener('input',calc); date.addEventListener('change',calc);
     calc();
+
+    /* Calendar file (I216). Two all-day events, each spanning its window from the table, so the
+       reminder lands on the grower's own calendar and links back to the Grow Log with species and
+       date filled in. Built here, downloaded via savefile.js, nothing leaves the browser. */
+    function ymd(d){ return iso(d).replace(/-/g,''); }
+    function esc(t){ return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
+    function fold(line){ var out=[]; while(line.length>73){ out.push(line.slice(0,73)); line=' '+line.slice(73); } out.push(line); return out.join('\r\n'); }
+    function mycroTimelineIcs(r, d, now){
+      var q='from=calc&via=timeline&date='+iso(d)+(KEY[r.name]?'&sp='+KEY[r.name]:'');
+      var url='https://usemycro.com/grow-log.html?'+q+'#addForm';
+      var stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+      var tag=ymd(d)+'-'+r.name.toLowerCase().replace(/[^a-z]+/g,'-');
+      function ev(id, a, b, summary, body){
+        return ['BEGIN:VEVENT','UID:'+tag+'-'+id+'@usemycro.com','DTSTAMP:'+stamp,
+          'DTSTART;VALUE=DATE:'+ymd(add(d,a)),'DTEND;VALUE=DATE:'+ymd(add(d,b+1)),
+          'SUMMARY:'+esc(summary),'DESCRIPTION:'+esc(body+'\n\nLog it in the free Grow Log: '+url),'URL:'+url,
+          'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(summary),'TRIGGER:PT9H','END:VALARM','END:VEVENT'];
+      }
+      var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mycro//Ready-date planner//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH']
+        .concat(ev('col', r.col[0], r.col[1], r.name+' block: check colonisation',
+          'Inoculated '+fmt(d)+'. Typical colonisation for '+r.name+' is '+r.col[0]+' to '+r.col[1]+' days'+(r.extra?' plus '+r.extra:'')+'. Start fruiting conditions once the block is fully white.'))
+        .concat(ev('harv', r.harv[0], r.harv[1], r.name+': first harvest window',
+          'Inoculated '+fmt(d)+'. First harvest for '+r.name+' usually comes '+r.harv[0]+' to '+r.harv[1]+' days after inoculation. Weigh the flush and log it.'))
+        .concat(['END:VCALENDAR']);
+      return lines.map(fold).join('\r\n')+'\r\n';
+    }
+    window.mycroTimelineIcs=mycroTimelineIcs;
+    document.getElementById('tl-ics').addEventListener('click',function(){
+      var r=rows[+sel.value]; var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date.value||'');
+      if(!r||!m) return;
+      var d=new Date(+m[1],+m[2]-1,+m[3]);
+      var text=mycroTimelineIcs(r,d,new Date());
+      var name='mycro-'+r.name.toLowerCase().replace(/[^a-z]+/g,'-')+'-'+date.value+'.ics';
+      if(window.mycroSaveFile) window.mycroSaveFile(name,text,'text/calendar');
+      if(window.track) window.track('timeline_calendar',{sp:KEY[r.name]||'other'});
+    });
   })();
   </script>
+  <script src="/savefile.js?v=1"></script>
   <script src="/tooluse.js?v=2"></script>
   <script>mycroToolUse("tool_timeline","#tlCalc");</script>
   <script src="../waitlist.js?v=2"></script>
