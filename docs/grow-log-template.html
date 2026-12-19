@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Mushroom Grow Log Template (Excel, CSV) | Mycro</title>
-<meta name="description" content="Free mushroom grow log template for Excel or Google Sheets that works out biological efficiency and contamination rate for you. Plain CSV too.">
+<title>Free Mushroom Grow Log Template (Excel, PDF) | Mycro</title>
+<meta name="description" content="Free mushroom grow log template for Excel or Google Sheets that does the biological efficiency maths, or a printable PDF for the grow room.">
 <meta name="keywords" content="mushroom grow log template, mushroom cultivation spreadsheet, mushroom grow journal template, grow log spreadsheet, mushroom batch tracker template, mushroom cultivation log, gourmet mushroom grow log, free grow log template">
 <link rel="canonical" href="https://usemycro.com/grow-log-template.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="Free Mushroom Grow Log Template (Excel, Google Sheets, CSV)">
+<meta property="og:title" content="Free Mushroom Grow Log Template (Excel, Printable PDF, CSV)">
 <meta property="og:description" content="Download a free mushroom grow log template, see which columns to track and why — or use the free auto-calculating Grow Log that does biological efficiency and contamination for you.">
 <meta property="og:url" content="https://usemycro.com/grow-log-template.html">
 <meta property="og:image" content="https://usemycro.com/og.png">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article",
-"headline":"Free Mushroom Grow Log Template (CSV + What to Track)",
+"headline":"Free Mushroom Grow Log Template (Excel, Printable PDF, CSV)",
 "description":"A free mushroom grow log template with the exact columns to track — species, substrate, inoculation date, fresh yield, biological efficiency and contamination — plus why each one matters and a free auto-calculating alternative.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
@@ -30,6 +30,7 @@
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"What should a mushroom grow log template include?","acceptedAnswer":{"@type":"Answer","text":"A useful mushroom grow log tracks, per batch: a batch ID or label, species and strain, substrate and spawn type, the inoculation date, dry substrate weight and number of blocks, the dates it finishes colonization and starts pinning, each harvest date and fresh yield, the biological efficiency (fresh yield divided by dry substrate weight), whether the batch contaminated and at which stage, and free-text notes. Those fields let you calculate biological efficiency, spot batches that are overdue to colonize, and find the root cause of contamination."}},
 {"@type":"Question","name":"Is there a free mushroom grow log template?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can download a free mushroom grow log template from this page as an Excel workbook or a plain CSV, and open it in Excel, Google Sheets or Numbers. It has the recommended columns and two example rows. The Excel version already contains the formulas: biological efficiency and days to harvest on every row, and a summary of average BE and contamination rate per species. Mycro's free web Grow Log uses the same fields and adds an overdue-colonisation flag, cost per pound and culture lineage, with no sign-up."}},
+{"@type":"Question","name":"Is there a printable mushroom grow log (PDF)?","acceptedAnswer":{"@type":"Answer","text":"Yes. This page has a free two-page PDF in US Letter and A4, with no sign-up. The first sheet is a batch log with columns for batch number, species, substrate, spawn, blocks, dry weight, inoculation, colonization and fruiting dates, contamination, total fresh yield and biological efficiency. The second is a harvest sheet with one row per flush. Print both landscape and keep them on a clipboard in the grow room."}},
 {"@type":"Question","name":"How do you calculate biological efficiency in a grow log?","acceptedAnswer":{"@type":"Answer","text":"Biological efficiency (BE) is the total fresh mushroom yield divided by the dry substrate weight, expressed as a percent: BE = fresh yield ÷ dry substrate weight × 100. For example, 1.2 kg of fresh oysters from a 1.5 kg dry block is 80% BE. In the free Excel template that column is already a formula (dry weight per block times the number of blocks underneath); in the Mycro Grow Log it is computed the moment you log a harvest weight."}},
 {"@type":"Question","name":"Spreadsheet or app for a mushroom grow log?","acceptedAnswer":{"@type":"Answer","text":"A spreadsheet template is free and flexible and is fine when you are experimenting with a handful of batches. It starts costing you time once you are patching formulas every time the sheet grows a column, manually checking which blocks are overdue to colonize, and tallying contamination by cause. A purpose-built log does that math automatically. The honest rule: start with the template, and switch to an app when the manual bookkeeping costs more time than it saves."}}]}
 </script>
@@ -56,19 +57,20 @@
   <span class="eyebrow" style="display:inline-block;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:.82rem;padding:6px 13px;border-radius:999px;margin-bottom:14px">🧾 Free template</span>
   <h1>Free mushroom grow log template</h1>
   <p class="muted" style="font-size:1.15rem;margin-bottom:14px">A ready-to-use spreadsheet for tracking your gourmet &amp;
-    functional mushroom batches. The Excel workbook does the biological-efficiency maths for you.</p>
+    functional mushroom batches. The Excel workbook does the biological-efficiency maths for you, and there is a printable PDF for a clipboard.</p>
   <!-- The file is what people come here for (search query: grow log template), and until I217 both
        buttons sat below the first screen on a laptop and on a phone. Keep them here. -->
   <div id="dlTop" style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px">
     <a id="dlXlsx" href="mushroom-grow-log-template.xlsx" download="mushroom-grow-log-template.xlsx" class="btn" style="background:var(--brand)">⬇ Download Excel template</a>
     <a id="dlCsv" href="mushroom-grow-log-template.csv" download="mushroom-grow-log-template.csv" class="btn secondary" style="border-color:var(--brand);color:var(--brand-ink)">⬇ Plain CSV</a>
+    <a id="toPrintable" href="#printable" class="btn secondary" style="border-color:var(--brand);color:var(--brand-ink)">🖨 Printable PDF</a>
   </div>
     <p id="dlDone" hidden style="margin:0 0 18px;font-size:.95rem">Saved as <b id="dlName">mushroom-grow-log-template.csv</b> in your downloads. On a phone it opens in Google Sheets, Excel or any spreadsheet app. If you would rather not keep a spreadsheet on your phone, the <a href="grow-log.html">free Grow Log</a> works right here in the browser and does the maths for you.</p>
   <!-- Answer capsule (AEO, I82). A self-contained ~50-word answer to this page's core question,
        placed high on the page because that is the unit an answer engine lifts and attributes.
        Every number in it matches the page below. If one changes, change it here first. -->
   <p id="answer" class="note" style="font-size:1.02rem;line-height:1.65">
-    <b style="color:var(--ink)">A free mushroom grow log template for Excel or Google Sheets</b> with the columns that earn their place: species, substrate, dry weight per block, blocks, inoculation and harvest dates, fresh yield, contamination and notes. Its formulas work out biological efficiency, days to harvest and your contamination rate by species. A plain CSV is here too.
+    <b style="color:var(--ink)">A free mushroom grow log template for Excel or Google Sheets</b> with the columns that earn their place: species, substrate, dry weight per block, blocks, inoculation and harvest dates, fresh yield, contamination and notes. Its formulas work out biological efficiency, days to harvest and your contamination rate by species. A printable PDF and a plain CSV are here too.
   </p>
 
   <div style="background:var(--brand-soft);border:1px solid var(--brand);border-radius:14px;padding:22px 22px 24px;margin:22px 0 6px">
@@ -78,7 +80,19 @@
       Summary sheet with your average BE and contamination rate per species beside the published range. Opens in
       Excel, Google Sheets (File, Import) or Apple Numbers. Delete the two examples and start logging. Prefer a bare
       sheet? The same columns come as a plain CSV.</p>
-    <p style="margin:12px 0 0"><a href="grow-log.html" id="ctaApp">Or use the free Grow Log, which also flags overdue blocks and tracks cost per pound →</a></p>
+    <div id="printable" style="margin:20px 0 0;padding-top:18px;border-top:1px solid var(--brand);scroll-margin-top:90px">
+      <h3 style="margin:0 0 6px;font-size:1.08rem">Printable grow log (PDF)</h3>
+      <p style="margin:0 0 12px;font-size:1rem" class="muted">Two blank landscape sheets for a clipboard in the grow room. The first is
+        the batch log, with 14 rows. The second is a harvest sheet with one row per flush, 18 rows. The biological-efficiency
+        formula is printed at the foot, so you can fill in the last column with a phone calculator.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px">
+        <a id="dlPdfLetter" href="mushroom-grow-log-printable-letter.pdf" download="mushroom-grow-log-printable-letter.pdf" class="btn" style="background:var(--brand)">⬇ PDF, US Letter</a>
+        <a id="dlPdfA4" href="mushroom-grow-log-printable-a4.pdf" download="mushroom-grow-log-printable-a4.pdf" class="btn" style="background:var(--brand)">⬇ PDF, A4</a>
+      </div>
+      <p id="dlPdfNote" hidden style="margin:0 0 12px;font-size:.95rem">Saved as <b id="dlPdfName"></b> in your downloads. Print it landscape at 100% (actual size). When a batch is done, type its row into the <a href="grow-log.html">free Grow Log</a> and it works out the biological efficiency for you.</p>
+      <img src="mushroom-grow-log-printable.png" width="1100" height="850" loading="lazy" alt="Printable mushroom grow log sheet with columns for batch number, species, substrate, spawn, blocks, dry weight, dates, contamination, fresh yield and BE percent" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid #ddd;border-radius:8px">
+    </div>
+    <p style="margin:16px 0 0"><a href="grow-log.html" id="ctaApp">Or use the free Grow Log, which also flags overdue blocks and tracks cost per pound →</a></p>
     <p style="margin:14px 0 0;font-size:.95rem" class="muted">Already keeping your log in this sheet? Save it as CSV and press
       <b style="color:var(--ink)">⬆ Import backup or CSV</b> in the <a href="grow-log.html">free Grow Log</a>: every row comes in
       as a batch with its biological efficiency worked out, nothing already there is replaced, and the two example rows are left out.</p>
@@ -156,6 +170,8 @@
     <h3 style="margin-top:22px">Is there a free mushroom grow log template?</h3>
     <p>Yes. You can download a free mushroom grow log template from this page as an Excel workbook or a plain CSV, and open it in Excel, Google Sheets or Numbers. It has the recommended columns and two example rows. The Excel version already contains the formulas: biological efficiency and days to harvest on every row, and a summary of average BE and contamination rate per species. Mycro's free web Grow Log uses the same fields and adds an overdue-colonisation flag, cost per pound and culture lineage, with no sign-up.</p>
 
+    <h3 style="margin-top:22px">Is there a printable mushroom grow log (PDF)?</h3>
+    <p>Yes. This page has a free two-page PDF in US Letter and A4, with no sign-up. The first sheet is a batch log with columns for batch number, species, substrate, spawn, blocks, dry weight, inoculation, colonization and fruiting dates, contamination, total fresh yield and biological efficiency. The second is a harvest sheet with one row per flush. Print both landscape and keep them on a clipboard in the grow room.</p>
     <h3 style="margin-top:22px">How do you calculate biological efficiency in a grow log?</h3>
     <p>Biological efficiency (BE) is the total fresh mushroom yield divided by the dry substrate weight, expressed as a percent: BE = fresh yield ÷ dry substrate weight × 100. For example, 1.2 kg of fresh oysters from a 1.5 kg dry block is 80% BE. In the free Excel template that column is already a formula (dry weight per block times the number of blocks underneath); in the Mycro Grow Log it is computed the moment you log a harvest weight.</p>
 
@@ -192,6 +208,15 @@
       var done=document.getElementById('dlDone'), nm=document.getElementById('dlName');
       if(nm) nm.textContent='mushroom-grow-log-template.'+p[1];
       if(done) done.hidden=false;
+      if(window.track) try{ track('template_download',{fmt:p[1]}); }catch(_){}
+    });
+  });
+  /* The PDFs sit lower on the page, so their note does too. */
+  [['dlPdfLetter','pdf-letter'],['dlPdfA4','pdf-a4']].forEach(function(p){
+    var a=document.getElementById(p[0]); if(!a) return;
+    a.addEventListener('click',function(){
+      document.getElementById('dlPdfName').textContent=a.getAttribute('download');
+      document.getElementById('dlPdfNote').hidden=false;
       if(window.track) try{ track('template_download',{fmt:p[1]}); }catch(_){}
     });
   });
