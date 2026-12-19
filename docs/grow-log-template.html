@@ -22,7 +22,7 @@
 "description":"A free mushroom grow log template with the exact columns to track — species, substrate, inoculation date, fresh yield, biological efficiency and contamination — plus why each one matters and a free auto-calculating alternative.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
-"datePublished":"2026-07-18","dateModified":"2026-12-10",
+"datePublished":"2026-07-18","dateModified":"2026-12-19",
 "mainEntityOfPage":"https://usemycro.com/grow-log-template.html",
 "image":"https://usemycro.com/og.png"}
 </script>
@@ -55,9 +55,15 @@
     <a href="grow-log.html">Grow Log</a> · <a href="culture-library.html">Culture Library</a> · Grow log template</p>
   <span class="eyebrow" style="display:inline-block;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:.82rem;padding:6px 13px;border-radius:999px;margin-bottom:14px">🧾 Free template</span>
   <h1>Free mushroom grow log template</h1>
-  <p class="muted" style="font-size:1.15rem">A ready-to-use spreadsheet for tracking your gourmet &amp;
-    functional mushroom batches — with the exact columns that matter and why each one earns its place.
-    Download it below as an Excel workbook that does the biological-efficiency maths, or as a plain CSV.</p>
+  <p class="muted" style="font-size:1.15rem;margin-bottom:14px">A ready-to-use spreadsheet for tracking your gourmet &amp;
+    functional mushroom batches. The Excel workbook does the biological-efficiency maths for you.</p>
+  <!-- The file is what people come here for (search query: grow log template), and until I217 both
+       buttons sat below the first screen on a laptop and on a phone. Keep them here. -->
+  <div id="dlTop" style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px">
+    <a id="dlXlsx" href="mushroom-grow-log-template.xlsx" download="mushroom-grow-log-template.xlsx" class="btn" style="background:var(--brand)">⬇ Download Excel template</a>
+    <a id="dlCsv" href="mushroom-grow-log-template.csv" download="mushroom-grow-log-template.csv" class="btn secondary" style="border-color:var(--brand);color:var(--brand-ink)">⬇ Plain CSV</a>
+  </div>
+    <p id="dlDone" hidden style="margin:0 0 18px;font-size:.95rem">Saved as <b id="dlName">mushroom-grow-log-template.csv</b> in your downloads. On a phone it opens in Google Sheets, Excel or any spreadsheet app. If you would rather not keep a spreadsheet on your phone, the <a href="grow-log.html">free Grow Log</a> works right here in the browser and does the maths for you.</p>
   <!-- Answer capsule (AEO, I82). A self-contained ~50-word answer to this page's core question,
        placed high on the page because that is the unit an answer engine lifts and attributes.
        Every number in it matches the page below. If one changes, change it here first. -->
@@ -66,16 +72,13 @@
   </p>
 
   <div style="background:var(--brand-soft);border:1px solid var(--brand);border-radius:14px;padding:22px 22px 24px;margin:22px 0 6px">
-    <h2 style="margin:0 0 6px;font-size:1.25rem">Download the template</h2>
+    <h2 style="margin:0 0 6px;font-size:1.25rem">What is in the file</h2>
     <p style="margin:0 0 16px;font-size:1rem" class="muted">An Excel workbook with the recommended columns, two
       example rows and the formulas already in: biological efficiency and days to harvest on every row, and a
       Summary sheet with your average BE and contamination rate per species beside the published range. Opens in
       Excel, Google Sheets (File, Import) or Apple Numbers. Delete the two examples and start logging. Prefer a bare
       sheet? The same columns come as a plain CSV.</p>
-    <a id="dlXlsx" href="mushroom-grow-log-template.xlsx" download="mushroom-grow-log-template.xlsx" class="btn" style="background:var(--brand)">⬇ Download Excel template</a>
-    <a id="dlCsv" href="mushroom-grow-log-template.csv" download="mushroom-grow-log-template.csv" class="btn secondary" style="margin-left:10px;border-color:var(--brand);color:var(--brand-ink)">⬇ Plain CSV</a>
     <p style="margin:12px 0 0"><a href="grow-log.html" id="ctaApp">Or use the free Grow Log, which also flags overdue blocks and tracks cost per pound →</a></p>
-    <p id="dlDone" hidden style="margin:14px 0 0;font-size:.95rem">Saved as <b id="dlName">mushroom-grow-log-template.csv</b> in your downloads. On a phone it opens in Google Sheets, Excel or any spreadsheet app. If you would rather not keep a spreadsheet on your phone, the <a href="grow-log.html">free Grow Log</a> works right here in the browser and does the maths for you.</p>
     <p style="margin:14px 0 0;font-size:.95rem" class="muted">Already keeping your log in this sheet? Save it as CSV and press
       <b style="color:var(--ink)">⬆ Import backup or CSV</b> in the <a href="grow-log.html">free Grow Log</a>: every row comes in
       as a batch with its biological efficiency worked out, nothing already there is replaced, and the two example rows are left out.</p>

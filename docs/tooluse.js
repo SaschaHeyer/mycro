@@ -128,5 +128,17 @@
     // lost a loop; say which line does the work.
     root.addEventListener("input", hit, true);
     root.addEventListener("change", hit, true);
+
+    // (h) THE JUMP BUTTON IS ITS OWN NUMBER (I217). `.tooljump` under the intro scrolls to
+    // this tool. A press is not a use: it is the step before one, so it gets `tool_jump`
+    // and never `tool_*`. Once per load, and only counted when the send really happened.
+    var jumped = false;
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest && e.target.closest(".tooljump a");
+      if (!a || jumped || a.getAttribute("href") !== sel) return;
+      if (typeof window.track !== "function") return;
+      jumped = true;
+      window.track("tool_jump", { tool: name });
+    });
   };
 })();
