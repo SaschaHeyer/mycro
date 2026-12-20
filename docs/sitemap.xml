@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://usemycro.com/</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/pricing.md</loc>
@@ -17,12 +20,18 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/grow-log.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/free-mushroom-grow-log-app.html</loc>
@@ -35,6 +44,9 @@
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/sign-in.html</loc>
@@ -47,156 +59,234 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/alternatives/mycohub.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/alternatives/mycofile.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/alternatives/kinoko.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/alternatives/mycotrack.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/alternatives/shroomlog.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/calculator.html</loc>
     <lastmod>2026-11-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/substrate-calculator.html</loc>
     <lastmod>2026-09-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/fruiting-conditions.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/oyster-mushroom-growing.html</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/lions-mane-mushroom-growing.html</loc>
     <lastmod>2026-11-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/shiitake-mushroom-growing.html</loc>
     <lastmod>2026-11-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/start-mushroom-business.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/biological-efficiency.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/spawn-ratio.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/how-long-to-grow-mushrooms.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/masters-mix-substrate-recipe.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/mushroom-pinning.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/mushroom-yield-per-square-foot.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/grain-spawn-colonization.html</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/cobweb-mold.html</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/mushroom-traceability-fsma.html</loc>
     <lastmod>2026-11-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/when-to-harvest-mushrooms.html</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/field-capacity.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/guides/contamination.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://usemycro.com/og.png</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://usemycro.com/privacy.html</loc>
