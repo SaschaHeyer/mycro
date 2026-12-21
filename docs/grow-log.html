@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-18","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-21","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -310,6 +310,23 @@
       </div>
       <p class="muted" id="srcNote" style="font-size:.84rem;margin:12px 2px 0"></p>
     </div>
+    <!-- Lost bags by substrate, compared within one species (I220). The question growers ask an
+         answer engine is "contamination rate across strains and substrates": the strain table had
+         the first half, nothing had the second. Species differ in how easily they lose a bag, so a
+         substrate is only ever compared with another substrate on the SAME species. -->
+    <div id="subWrap" style="display:none;margin-top:18px">
+      <h4 style="margin:0 0 4px;font-size:.92rem">Lost bags by substrate, for each species</h4>
+      <span class="muted" style="font-size:.82rem">Every bag you started, by the substrate recipe on the run. Bags still growing can still be lost, so "lost so far" is a floor.</span>
+      <div style="overflow-x:auto;margin-top:8px">
+        <table class="strain" id="subTable">
+          <thead><tr>
+            <th>Species</th><th>Substrate</th><th>Bags started</th><th>Lost</th><th>Harvested</th><th>Still growing</th><th>Lost so far</th>
+          </tr></thead>
+          <tbody id="subBody"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="subNote" style="font-size:.84rem;margin:12px 2px 0"></p>
+    </div>
     <div id="srcHint" style="display:none;margin-top:14px;font-size:.88rem"></div>
     <details id="srcSet" style="display:none;margin-top:14px;font-size:.88rem">
       <summary style="cursor:pointer;font-weight:600">Record where the spawn came from, several runs at once</summary>
@@ -534,10 +551,9 @@
   <!-- Waitlist CTA -->
   <div class="note" id="waitlist" style="margin-top:22px">
     <b style="color:var(--ink)">This log lives in this one browser</b> (back it up once and it auto-syncs
-    to a private link). Mycro is the full version: a real <b>account</b> you log into from any device,
-    your BE and contamination patterns per strain and substrate rolled up over months, a harvest
-    calendar, and COGS — so nothing is lost when a laptop dies or you grow past a spreadsheet. Join the
-    early-access list:
+    to a private link). Everything on this page stays free. The paid plan adds a real <b>account</b>
+    you sign into from any device, earlier versions of your log you can restore, and a weekly email
+    that reads your log and says what needs you. Join the early-access list:
     <form class="waitlist" style="margin:14px 0 0;justify-content:flex-start" onsubmit="return mycroWaitlist(event)">
       <input type="email" name="email" placeholder="you@yourfarm.com" required aria-label="Email">
       <button class="btn" type="submit">Get early access →</button>
@@ -2507,6 +2523,65 @@ function renderSources(){
   }
 }
 
+/* ---- lost bags by substrate, within a species (I220) ----
+   Rules: (a) bags, never runs (I136b); (b) a substrate is compared only with another substrate of
+   the SAME species, because oyster and shiitake lose bags at different rates whatever they grow on;
+   (c) a run with no recipe recorded is counted apart and never joins a substrate's rate; (d) our
+   seeded examples never count once the grower has a batch of their own; (e) a verdict needs two
+   substrates of one species with at least 3 bags each, 2+ lost on the worse one and a 20-point gap. */
+function substrateRows(){
+  var own = state.batches.filter(function(b){ return !isSeededBatch(b); });
+  var list = own.length ? own : state.batches;
+  var by={}, none={lost:0,started:0};
+  list.forEach(function(b){
+    var n=bagsOf(b);
+    if(!(b.method||'').trim()){ none.started+=n; if(b.stage==='contaminated') none.lost+=n; return; }
+    var k=speciesKey(b)+'|'+methodKey(b);
+    var g=Object.prototype.hasOwnProperty.call(by,k) ? by[k]
+      : (by[k]={sk:speciesKey(b),sp:speciesLabel(b),name:methodOf(b),started:0,lost:0,harv:0,grow:0});
+    g.started+=n;
+    if(b.stage==='contaminated') g.lost+=n; else if(b.stage==='harvested') g.harv+=n; else g.grow+=n;
+  });
+  var rows=Object.keys(by).map(function(k){ var g=by[k]; g.share=g.lost/g.started; return g; })
+    .sort(function(x,y){ return x.sp.localeCompare(y.sp) || (y.share-x.share) || (y.lost-x.lost) || x.name.localeCompare(y.name); });
+  return {rows:rows, none:none};
+}
+function substrateVerdict(rows, none){
+  var MIN=3, GAP=0.2, found=[], close=0;
+  var sps={}; rows.forEach(function(g){ (sps[g.sk]=sps[g.sk]||[]).push(g); });
+  Object.keys(sps).forEach(function(k){
+    var ok=sps[k].filter(function(g){ return g.started>=MIN; }).sort(function(x,y){ return y.share-x.share; });
+    if(ok.length<2) return;
+    var w=ok[0], b=ok[ok.length-1];
+    if(w.lost>=2 && w.share-b.share>=GAP) found.push([w,b]); else close++;
+  });
+  var pct=function(g){ return Math.round(g.share*100)+'%'; };
+  var tail = none.lost ? ' '+none.lost+' lost bag'+(none.lost===1?' has':'s have')+' no substrate recorded and '+(none.lost===1?'is':'are')+' left out of these rates.' : '';
+  if(!found.length && !close)
+    return 'Two substrates of the same species, with at least '+MIN+' bags each, are needed before this can say which recipe is losing you bags. Different species are never compared, because they lose bags at different rates on any substrate.'+tail;
+  if(!found.length)
+    return 'On each species you have grown on two substrates, they are losing bags at similar rates so far, so the recipe is not what separates your good runs from your bad ones.'+tail;
+  return found.map(function(p){
+    return 'On <b>'+esc(p[0].sp)+'</b>, <b>'+esc(p[0].name)+'</b> has lost '+p[0].lost+' of '+p[0].started+' bags ('+pct(p[0])+'), against '+
+      p[1].lost+' of '+p[1].started+' ('+pct(p[1])+') on <b>'+esc(p[1].name)+'</b>.';
+  }).join(' ')+' A gap like this can also come from when or how those bags were made, so check that before changing the recipe.'+tail;
+}
+function renderSubstrates(){
+  var wrap=$('subWrap'); if(!wrap) return;
+  var lostAny = state.batches.some(function(b){ return b.stage==='contaminated'; });
+  var r=substrateRows();
+  if(!lostAny || r.rows.length<2){ wrap.style.display='none'; return; }
+  var html=r.rows.map(function(g){
+    return '<tr><td>'+esc(g.sp)+'</td><td>'+esc(g.name)+'</td><td>'+g.started+'</td><td>'+g.lost+'</td><td>'+g.harv+'</td><td>'+g.grow+'</td>'+
+      '<td>'+Math.round(g.share*100)+'%</td></tr>';
+  }).join('');
+  if(r.none.started) html+='<tr class="muted"><td>—</td><td>No substrate recorded</td><td>'+r.none.started+'</td><td>'+r.none.lost+'</td><td></td><td></td><td>—</td></tr>';
+  $('subBody').innerHTML=html;
+  $('subNote').innerHTML=substrateVerdict(r.rows, r.none);
+  wrap.style.display='block';
+}
+window.mycroSubstrateRows = substrateRows;
+
 /* ---- per-strain performance ---- */
 function renderStrains(){
   var panel=$('strainPanel'); if(!panel) return;
@@ -3122,6 +3197,7 @@ function paint(){
   renderCosts();
   renderLoss();
   renderSources();
+  try{ renderSubstrates(); }catch(e){}
   renderSampleNote();
   renderCultureSelect();
   renderGenFormHint();
