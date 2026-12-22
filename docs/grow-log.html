@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-21","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-22","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -42,6 +42,7 @@
 <script src="/visit.js" defer></script>
 <style>
 .toolswitch .navprint{margin-left:auto;flex:0 0 auto;font:inherit;font-weight:700;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1.5px solid var(--brand,#C0562C);color:var(--brand,#C0562C);background:#fff;cursor:pointer}
+@media(max-width:400px){.toolswitch{gap:4px;padding:0 12px 8px}.toolswitch a{font-size:.8rem;padding:6px 8px}.toolswitch .navprint{font-size:.8rem;padding:6px 8px}}
 </style>
 <script src="https://api.monstly.com/b.js" data-site="site_d1d6f08df39f" defer></script>
 </head>
@@ -4839,8 +4840,11 @@ function ownWorkCount(){
 })();
 
 /* Restore on load if the page was opened with ?log=<id> (e.g. on a phone, or a scanned
-   block label). Three cases, and only the first asks (I132):
-   (a) a device holding a DIFFERENT log, or none: confirm before replacing, as always;
+   block label). Four cases, and only the first asks (I132, I221):
+   (a) a device holding work of its own that is not this log: confirm before replacing;
+   (a2) a device holding nothing but the examples we seeded: open the log, no question. A
+       helper's phone was asked whether to replace "8 batches" that were our demo farm,
+       pressed Cancel, and was told a batch labelled minutes earlier no longer existed;
    (b) a device already linked to THIS log with nothing unpushed: take the link's copy
        silently. It is the same log, possibly moved on from another device, and asking
        "replace your batches?" on every scan of every bag teaches people to press OK;
@@ -4854,6 +4858,18 @@ function ownWorkCount(){
   var m=/[?&]log=([a-z0-9]{16,40})\b/.exec(location.search); if(!m) return;
   var id=m[1], bm=/[?&]b=([A-Za-z0-9_-]{1,40})(?:&|$)/.exec(location.search), want=bm?bm[1]:'';
   function done(){ if(want) setTimeout(function(){ focusScanned(want); },0); }
+  /* why: 'kept' (they said no) or 'failed' (the link could not be read). On a device that
+     does not hold this log, a missing batch is somewhere else, not gone. */
+  function notHere(why){
+    if(cloudId()===id){ done(); return; }
+    if(window.track && want) try{ track('growlog_label_scan',{found:'0',why:why}); }catch(_){}
+    scanNote(why==='kept'
+      ? 'You kept the log already in this browser. The link you opened belongs to another log.'
+      : 'The log on this link could not be loaded. Check your connection and try again.',
+      why==='kept' ? 'Open that log' : 'Try again', open);
+  }
+  function open(){
+  var old=$('scanMiss'); if(old) old.remove();
   var linkedHere = cloudId()===id;
   if(linkedHere && dirtyStamp()){
     $('backupUrl').value=restoreUrl(id); $('backupBox').style.display='block';
@@ -4868,7 +4884,18 @@ function ownWorkCount(){
       var s=j&&j.data;
       if(!validGrowDoc(s)) throw new Error('bad');
       var mailedAt=j.emailedAt;
-      if(!linkedHere && state.batches.length && !confirm('Restore the backed-up log from this link? This replaces the '+state.batches.length+' batch(es) currently saved in this browser.')) { done(); return; }
+      if(!linkedHere && holdsOwnLog()){
+        var own=ownWorkCount();
+        if(!confirm('Open the log this link belongs to? It replaces '+(own ? 'the '+own+' record'+(own===1?'':'s')+' you logged' : 'what is saved')+' in this browser.')){
+          /* Another tab may have linked this browser while the question was open. A tab stuck
+             in confirm() still reads the old storage; the change lands just after it closes. */
+          setTimeout(function(){
+            if(cloudId()===id){ state=load(); render(); }
+            notHere('kept');
+          },300);
+          return;
+        }
+      }
       s=normSynced(s);
       if(linkedHere){
         var b=null; try{ b=JSON.parse(localStorage.getItem('mycro_growlog_synced')); }catch(_){}
@@ -4889,8 +4916,29 @@ function ownWorkCount(){
       if(window.track) try{ track('growlog_cloud_restore',{same: linkedHere?'1':'0'}); }catch(_){}
       done();
     })
-    .catch(function(){ /* silent — keep whatever is on the device */ done(); });
+    .catch(function(){ /* keep whatever is on the device */ notHere('failed'); });
+  }
+  open();
 })();
+/* Is there anything here a restore would destroy? Wider than ownWorkCount(), which counts the
+   record lists: a market day or the farm's own name is typed work too. A browser already
+   linked to some other log, or signed in, always counts. */
+function holdsOwnLog(){
+  return !!cloudId() || ownWorkCount()>0 || (state.markets||[]).length>0 ||
+    !!(state.seller && (state.seller.name||state.seller.phone)) ||
+    !!(window.MycroAccount && MycroAccount.signedIn && MycroAccount.signedIn());
+}
+function scanNote(text,label,act){
+  var list=$('batchList'); if(!list) return;
+  var old=$('scanMiss'); if(old) old.remove();
+  var n=document.createElement('div'); n.className='scanmiss'; n.id='scanMiss'; n.textContent=text;
+  if(act){
+    var b=document.createElement('button'); b.type='button'; b.className='btn secondary'; b.textContent=label;
+    b.style.cssText='display:block;margin-top:8px'; b.addEventListener('click',act); n.appendChild(b);
+  }
+  list.parentNode.insertBefore(n,list);
+  scanFocus(function(){ return $('scanMiss'); });
+}
 
 /* Open the batch a scanned label names (I132). Scrolls to it, rings it, says it was the
    label that brought them here. A batch that is no longer in this log (deleted, or a
@@ -4903,10 +4951,7 @@ function focusScanned(bid){
   var el=b && document.getElementById('batch-'+bid);
   if(window.track) try{ track('growlog_label_scan',{found: el?'1':'0'}); }catch(_){}
   if(!el){
-    var list=$('batchList'); if(!list) return;
-    var n=document.createElement('div'); n.className='scanmiss'; n.id='scanMiss';
-    n.textContent='The label you scanned is for a batch that is no longer in this log. Everything else is below.';
-    list.parentNode.insertBefore(n,list); scanFocus(function(){ return document.getElementById('scanMiss'); }); return;
+    scanNote('The label you scanned is for a batch that is no longer in this log. Everything else is below.'); return;
   }
   // Held in view below the sticky bar while the page finishes drawing (I187): see scanfocus.js.
   scanFocus(function(){ return document.getElementById('batch-'+bid); }, function(e){
