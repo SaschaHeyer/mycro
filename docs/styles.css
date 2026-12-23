@@ -138,3 +138,15 @@ footer a{color:var(--muted)}
 table.spec{width:100%;border-collapse:collapse;font-size:.95rem}
 table.spec th,table.spec td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
 table.spec th{background:var(--surface-2);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+
+/* Comparison and reference tables on a phone. Their cells were set not to wrap, so the table was wider than
+   the screen and the WHOLE PAGE scrolled sideways on eight pages (I222). Cells wrap first; if a table is still
+   too wide, only the table scrolls. tests/no-sideways-scroll.spec.js checks every page in the sitemap. */
+@media(max-width:640px){
+  main .cmp,main .ptable,main .spec{display:block;max-width:100%;overflow-x:auto}
+  main .cmp td.c,main .ptable td,main .ptable td.c,main .spec td{white-space:normal}
+  main .cmp td small{display:block}
+  main .cmp th,main .cmp td{padding:7px 4px}
+  main .cmp th,main .cmp td{font-size:.75rem}
+  main .cmp td small{font-size:.66rem}
+}
