@@ -129,15 +129,37 @@ function mycroFounding(e){
   var orig=btn.textContent; btn.disabled=true; btn.textContent="Taking you to checkout…";
   if(window.track) try{ track('founding_click', {src: location.pathname}); }catch(_){}
   mycroRememberEmail(email);
-  var go=function(){ location.href = window.MYCRO_FOUNDING_LINK + "?prefilled_email=" + encodeURIComponent(email); };
-  // Fire-and-forget lead capture; redirect regardless after a short beat so we never block the sale.
-  var redirected=false, redirect=function(){ if(!redirected){ redirected=true; go(); } };
+  // The server opens a checkout that says Mycro. Any failure, or 7 seconds without an answer, uses the
+  // plain payment link instead, so a slow server never blocks the sale.
+  var left=false, leave=function(url, via){
+    if(left) return; left=true;
+    if(window.track) try{ track('founding_checkout', {via: via}); }catch(_){}
+    location.href = url;
+  };
+  var viaLink=function(){ leave(window.MYCRO_FOUNDING_LINK + "?prefilled_email=" + encodeURIComponent(email), 'link'); };
   try{
-    fetch(window.MYCRO_API+"/api/waitlist",{
-      method:"POST", headers:{"Content-Type":"application/json"},
+    fetch(window.MYCRO_API+"/api/waitlist",{   // keepalive: the lead is saved even as the page leaves
+      method:"POST", headers:{"Content-Type":"application/json"}, keepalive:true,
       body: JSON.stringify({ email: email, source: location.pathname, ref: document.referrer||"", note:"founding-intent", first: mycroFirst() })
-    }).then(redirect, redirect);
-  }catch(_){ redirect(); }
-  setTimeout(redirect, 1200);
+    }).catch(function(){});
+    fetch(window.MYCRO_API+"/api/founding/checkout",{
+      method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({ email: email })
+    }).then(function(r){
+      if(r.status===409){
+        left=true; btn.disabled=false; btn.textContent=orig;
+        if(msg) msg.textContent="All the Founding Grower spots are taken. You have not been charged, and we will write to you when the monthly plans open.";
+        return null;
+      }
+      return r.json();
+    }).then(function(d){
+      if(left) return;
+      if(d && /^https:\/\/checkout\.stripe\.com\//.test(d.url||"")) leave(d.url, 'session'); else viaLink();
+    }).catch(viaLink);
+  }catch(_){ viaLink(); }
+  setTimeout(viaLink, 7000);
+  // Back from Stripe: the browser restores this page as it was, with the button still disabled.
+  window.addEventListener('pageshow', function(ev){
+    if(ev.persisted){ btn.disabled=false; btn.textContent=orig; }
+  });
   return false;
 }
