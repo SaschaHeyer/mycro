@@ -194,6 +194,7 @@
     // of small insult that ends a session. Fall back through everywhere we already know it.
     var em = cleanEmail(addr || (el('acctEmail') && el('acctEmail').value) ||
                         ls(EMAIL_HINT) || ls(EMAIL_KEY));
+    if (el('acctNew')) el('acctNew').style.display = 'none';      // the refusal carries the same offer; say it once
     box.insertAdjacentHTML('beforeend',
       '<div class="acctHint" id="acctGated" style="color:var(--ink)">' +
       '<p style="margin:0"><b>Accounts are Founding Grower early access.</b> ' +
@@ -331,9 +332,16 @@
         '<p class="acctHint">No password — we email you a one-time link. Just paid? Use ' +
         '<b>the same email you paid with</b>. Accounts are opened by a <b>Founding Grower</b> spot; ' +
         'the grow log itself stays free and uncapped without one.</p>' +
+        // 13 of 16 people who opened this form left without asking (I224): it named the spot and
+        // gave no price and no way to it, so the only route to the offer was to be refused first.
+        '<p class="acctHint" id="acctNew"><b>No account yet?</b> ' +
+        '<a href="/#founding" id="acctBuy">A Founding Grower spot is $99, paid once</a>. It gives you ' +
+        'this log on every device you sign in on, every earlier version, and a weekly email about your ' +
+        'own grows. Staying free is fine too: a private link opens the same log on your phone.</p>' +
         '<div id="acctStatus" class="acctStatus" style="display:none"></div>';
       el('acctGo').addEventListener('click', requestLink);
       el('acctGoogle').addEventListener('click', googleSignIn);
+      el('acctBuy').addEventListener('click', function () { if (window.track) try { track('account_signin_buy', {}); } catch (e) {} });
       el('acctEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') requestLink(); });
     }
     if (hooks.onChange) try { hooks.onChange(state); } catch (e) {}
