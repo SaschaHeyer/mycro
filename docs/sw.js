@@ -14,32 +14,68 @@
    Pages are kept under their path WITHOUT the query string, so every scanned label
    (grow-log.html?log=..&b=..) does not add its own copy, and an offline scan still opens
    the log. The page's own restore code then fails its fetch quietly and keeps the device's
-   copy, which is the right answer with no signal. */
+   copy, which is the right answer with no signal.
+
+   WEAK SIGNAL (I225). "Fails" used to mean the browser gave up, which on one bar takes a
+   minute or more: a phone holding a full copy showed a blank page the whole time. So for
+   the two tool pages only, a network that has not answered in WAIT_MS loses to the copy.
+   A page opened that way gets its scripts from the same copy (weak, below), because the
+   page and its scripts must be from the same visit. When the late answer does arrive the
+   whole copy is renewed together, so a phone that is always slow still moves on. */
 var CACHE = 'mycro-offline-v1';
 var SHELL = ['/grow-log.html', '/culture-library.html'];
+var WAIT_MS = 4000;
+var weak = {};   // ids of open pages that were served from the copy because the network was slow
 
 function pageKey(url){ var u = new URL(url); return u.origin + u.pathname; }
 
-/* Install: fetch the two tool pages and every same-origin script and stylesheet they
-   load, read off the pages themselves, so the list can never fall behind a version bump. */
-self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){
-    return Promise.all(SHELL.map(function(p){
-      return fetch(p, {cache:'no-cache'}).then(function(r){
-        if(!r.ok) return;
-        return r.clone().text().then(function(html){
-          var urls = [], re = /<(?:script[^>]+src|link[^>]+href)="([^"]+)"/g, m;
-          while((m = re.exec(html))){
-            var u = new URL(m[1], self.location.origin + p);
-            if(u.origin === self.location.origin && /\.(js|css)$/.test(u.pathname)) urls.push(u.href);
-          }
-          return Promise.all([c.put(pageKey(r.url || (self.location.origin + p)), r)].concat(urls.map(function(u){
-            return fetch(u).then(function(x){ if(x.ok) return c.put(u, x); }).catch(function(){});
-          })));
+/* One copy per script: when account.js?v=15 arrives, v=14 goes. */
+function prune(c, urls){
+  var now = {}; urls.forEach(function(u){ now[new URL(u).pathname] = u; });
+  return c.keys().then(function(ks){ return Promise.all(ks.map(function(k){
+    var u = now[new URL(k.url).pathname]; if(u && u !== k.url) return c.delete(k);
+  })); });
+}
+
+/* Fetch one tool page and every same-origin script and stylesheet it loads, read off the
+   page itself, so the list can never fall behind a version bump. All or nothing: rejects,
+   and stores nothing, if any of it could not be read. A file that is really gone (404) is
+   skipped, or one dead tag would keep every phone without a copy. */
+function keepPage(p){
+  return fetch(p, {cache:'no-cache'}).then(function(r){
+    if(!r.ok) throw new Error(p + ' ' + r.status);
+    return r.clone().text().then(function(html){
+      var urls = [], re = /<(?:script[^>]+src|link[^>]+href)="([^"]+)"/g, m;
+      while((m = re.exec(html))){
+        var u = new URL(m[1], self.location.origin + p);
+        if(u.origin === self.location.origin && /\.(js|css)$/.test(u.pathname)) urls.push(u.href);
+      }
+      return Promise.all(urls.map(function(u){
+        return fetch(u).then(function(x){
+          if(x.status === 404) return null;
+          if(!x.ok) throw new Error(u + ' ' + x.status);
+          return x.blob().then(function(b){ return [u, new Response(b, {status:200, headers:x.headers})]; });
         });
-      }).catch(function(){});
-    }));
-  }).then(function(){ return self.skipWaiting(); }));
+      })).then(function(files){
+        return caches.open(CACHE).then(function(c){
+          return Promise.all([c.put(self.location.origin + p, r)].concat(files.filter(Boolean).map(function(f){ return c.put(f[0], f[1]); }))).then(function(){ return prune(c, urls); });
+        });
+      });
+    });
+  });
+}
+
+/* Install. This used to swallow a failed fetch, so a first visit on a bad connection
+   installed an EMPTY copy for good: the browser only installs a worker once. Now it tries
+   three times and then fails the install, and the browser tries again on the next visit. */
+function install(tries){
+  return Promise.all(SHELL.map(keepPage)).catch(function(err){
+    if(tries <= 1) throw err;
+    return new Promise(function(ok){ setTimeout(ok, 1500); }).then(function(){ return install(tries - 1); });
+  });
+}
+self.addEventListener('install', function(e){
+  e.waitUntil(install(3).then(function(){ return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function(e){
@@ -56,15 +92,19 @@ self.addEventListener('fetch', function(e){
   if(url.origin !== self.location.origin) return;
   var nav = req.mode === 'navigate';
   var key = nav ? pageKey(req.url) : req.url;
-  e.respondWith(fetch(req).then(function(res){
+  /* A page opened from the copy: its scripts come from the copy too, without waiting. */
+  if(!nav && e.clientId && weak[e.clientId]){
+    e.respondWith(caches.match(req).then(function(hit){ return hit || caches.match(req, {ignoreSearch:true}); }).then(function(hit){ return hit || fetch(req); }));
+    return;
+  }
+  var late = false;
+  var net = fetch(req).then(function(res){
+    if(late){ e.waitUntil(keepPage(url.pathname).catch(function(){})); return res; }
     if(res.ok && res.type === 'basic'){
       var copy = res.clone();
       caches.open(CACHE).then(function(c){
         c.put(key, copy);
-        /* One copy per script: when account.js?v=15 arrives, v=14 goes. */
-        if(!nav && url.search) c.keys().then(function(ks){ ks.forEach(function(k){
-          var ku = new URL(k.url); if(ku.pathname === url.pathname && k.url !== req.url) c.delete(k);
-        }); });
+        if(!nav && url.search) prune(c, [req.url]);
       });
     }
     return res;
@@ -73,6 +113,17 @@ self.addEventListener('fetch', function(e){
       if(hit) return hit;
       if(!nav) return caches.match(req, {ignoreSearch:true}).then(function(h){ if(h) return h; throw err; });
       throw err;
+    });
+  });
+  if(!nav || SHELL.indexOf(url.pathname) < 0){ e.respondWith(net); return; }
+  e.waitUntil(net.catch(function(){}));       // stay alive for the late answer
+  e.respondWith(Promise.race([net, new Promise(function(ok){ setTimeout(ok, WAIT_MS); })]).then(function(res){
+    if(res) return res;
+    return caches.match(key).then(function(hit){
+      if(!hit) return net;                    // nothing kept: waiting is all there is
+      late = true;
+      if(e.resultingClientId) weak[e.resultingClientId] = 1;
+      return hit;
     });
   }));
 });

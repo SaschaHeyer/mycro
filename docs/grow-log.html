@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-25","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-26","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -4939,7 +4939,8 @@ function ownWorkCount(){
 (function restoreFromLink(){
   var m=/[?&]log=([a-z0-9]{16,40})\b/.exec(location.search); if(!m) return;
   var id=m[1], bm=/[?&]b=([A-Za-z0-9_-]{1,40})(?:&|$)/.exec(location.search), want=bm?bm[1]:'';
-  function done(){ if(want) setTimeout(function(){ focusScanned(want); },0); }
+  var shown=false;
+  function done(){ if(want && !shown){ shown=true; setTimeout(function(){ focusScanned(want); },0); } }
   /* why: 'kept' (they said no) or 'failed' (the link could not be read). On a device that
      does not hold this log, a missing batch is somewhere else, not gone. */
   function notHere(why){
@@ -4960,9 +4961,20 @@ function ownWorkCount(){
     paintEmailRow(false);
     autoSync(); done(); return;
   }
+  /* Weak signal at the bench (I225): the batch on the label is already on this phone, so do not
+     hold it back until the link answers. */
+  if(linkedHere && want && state.batches.some(function(b){ return b.id===want; })) setTimeout(function(){
+    if(!shown){ shown=true; focusScanned(want,true); }
+  },3000);
+  var baseAtStart=localStorage.getItem('mycro_growlog_synced');
   fetch(API+'/api/growlog/backup/'+id)
     .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(j){
+      /* The answer took so long that this device has moved on: a form is open (a redraw would
+         empty it), or a newer copy was already agreed with the link (this older answer would
+         read as "the other device deleted that"). Leave it; the next sync merges properly. */
+      if(linkedHere && (localStorage.getItem('mycro_growlog_synced')!==baseAtStart ||
+          document.querySelector('#batchList input,#batchList select,#batchList textarea'))){ done(); return; }
       var s=j&&j.data;
       if(!validGrowDoc(s)) throw new Error('bad');
       var mailedAt=j.emailedAt;
@@ -4984,7 +4996,7 @@ function ownWorkCount(){
         var keep=(b&&b.id===id&&b.doc)?b.doc:null, merged=MycroLogSync.merge(keep,state,s,{prefer:'remote'});
         logSync.setBase(id,j.updatedAt,s);
         editingYieldId=null;
-        applySynced(merged);
+        if(!shown || !MycroLogSync.same(merged,state)) applySynced(merged);   // already showing it: no redraw for nothing
         if(!MycroLogSync.same(merged,s)){ scheduleAutoSync(); }
       } else {
         setCloudId(id); logSync.setBase(id,j.updatedAt,s); editingYieldId=null;
@@ -5027,11 +5039,11 @@ function scanNote(text,label,act){
    label printed from another log) says so rather than silently landing on the top of the
    page, which would read as "the scan did nothing". Counted, because a scan at the bench
    is the one sign that the physical label is part of someone's work. */
-function focusScanned(bid){
+function focusScanned(bid,slow){
   var b=null; for(var i=0;i<state.batches.length;i++) if(state.batches[i].id===bid){ b=state.batches[i]; break; }
   if(b) revealBatch(bid);                     // a scanned lost run is shown even while lost runs are hidden (I195)
   var el=b && document.getElementById('batch-'+bid);
-  if(window.track) try{ track('growlog_label_scan',{found: el?'1':'0'}); }catch(_){}
+  if(window.track) try{ track('growlog_label_scan',slow?{found: el?'1':'0',slow:'1'}:{found: el?'1':'0'}); }catch(_){}
   if(!el){
     scanNote('The label you scanned is for a batch that is no longer in this log. Everything else is below.'); return;
   }
