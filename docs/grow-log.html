@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-26","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-27","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -642,7 +642,7 @@
       when you ask. Never sold or shared. <a href="privacy.html">What we store and who can see it</a>.</p>
 
     <p class="muted" style="margin-top:14px">Prefer a spreadsheet? Grab the free
-      <a href="grow-log-template.html">mushroom grow log template (CSV)</a> — the same columns as this log,
+      <a href="grow-log-template.html">mushroom grow log template (Excel, PDF or CSV)</a> — the same columns as this log,
       to fill in by hand. Sending a friend here? <a href="free-mushroom-grow-log-app.html">What this free grow log app does, in one page</a>. Or comparing tools? See <a href="alternatives/mycohub.html">Mycro
       vs MycoHub</a> — an honest look at when a web-based grow log beats an offline phone app, and when it
       doesn't.</p>
@@ -3391,19 +3391,37 @@ function roundRowHtml(b){
     '<span class="hint roundDone" style="display:none"></span>'+
     '<span class="hint flushSlip" style="display:none"></span></div>';
 }
+/* ---- a long round on a phone (I226) ----
+   A farm's round listed 35 bags and took 2 to 5 weights at a time; Save sat under the last row, five
+   screens below the first box. The save bar now stays on screen with the count and the total, and
+   harvested bags with nothing picked for four weeks (the same line as the "finished" offer) wait in a
+   fold at the end. Folded is never lost: the fold says how many, Find still reaches them, and a bag
+   with a number typed is always listed. A fruiting bag is never folded: its first pick is still due. */
+var roundQuietOpen=false;
+function roundQuiet(b){
+  if(b.stage!=='harvested') return false;
+  if(Object.prototype.hasOwnProperty.call(roundVals,b.id) && roundVals[b.id]!=='') return false;
+  var d=lastPickDay(b); return !!d && daysSince(d)>=ENDED_QUIET_DAYS;
+}
 function roundHtml(q){
   var runs=roundRuns(), shown=q ? runs.filter(function(b){ return batchMatchesFind(b,q); }) : runs;
   var hidden=runs.length-shown.length;
+  var quiet=q ? [] : shown.filter(roundQuiet);
+  if(quiet.length===shown.length) quiet=[];               // nothing else to list: a fold would look empty
+  var main=shown.filter(function(b){ return quiet.indexOf(b)<0; });
   return '<form id="roundForm" class="roundForm note" onsubmit="return saveRound(event)">'+
     '<p style="margin:0 0 8px"><b>🧺 Harvest round.</b> Type what came off each bag in '+unit+' and leave the rest empty. One save adds a flush to every bag with a number.</p>'+
     (roundFrom ? '<p id="roundBack" style="margin:0 0 8px"><b>'+esc(roundFrom)+'</b> Not saved yet. Check the picked-on day, then save.</p>' : '')+
     '<label class="yl">Picked on <input id="roundDay" type="date" value="'+esc(roundDay||today())+'" max="'+today()+'"></label>'+
-    (shown.length ? shown.map(roundRowHtml).join('') : '<p class="note">No bag in the round matches that. Clear Find to see all '+runs.length+'.</p>')+
+    (shown.length ? main.map(roundRowHtml).join('') : '<p class="note">No bag in the round matches that. Clear Find to see all '+runs.length+'.</p>')+
     (hidden ? '<p class="muted" style="margin:6px 0">'+countWord(hidden,'bag')+' not shown by Find. Numbers typed for them are kept.</p>' : '')+
-    '<div style="margin-top:10px"><button id="roundSave" class="mini solid" type="submit" disabled>Save harvests</button> '+
-    '<button class="mini ghosty" type="button" data-round="close">Close</button> '+
-    '<button id="roundClear" class="mini ghosty" type="button" data-round="clear" style="display:none">Clear the numbers</button></div>'+
-    '<p id="roundKeep" class="muted" style="margin:8px 0 0;display:none">Your numbers are kept on this device until you save or clear them, even if the page closes.</p></form>';
+    (quiet.length ? '<details id="roundQuiet"'+(roundQuietOpen?' open':'')+'><summary>'+countWord(quiet.length,'more bag')+', nothing picked for four weeks or more</summary>'+
+      quiet.map(roundRowHtml).join('')+'</details>' : '')+
+    '<div class="roundBar"><button id="roundSave" class="mini solid" type="submit" disabled>Save harvests</button> '+
+    '<span id="roundTotal" class="muted" aria-live="polite"></span> '+
+    '<button class="mini ghosty" type="button" data-round="close">Close</button></div>'+
+    '<p id="roundKeep" class="muted" style="margin:8px 0 0;display:none">Your numbers are kept on this device until you save or clear them, even if the page closes.</p>'+
+    '<button id="roundClear" class="mini ghosty" type="button" data-round="clear" style="display:none">Clear the numbers</button></form>';
 }
 function roundFilled(vals){
   vals=vals||roundVals;
@@ -3413,7 +3431,8 @@ function roundFilled(vals){
 }
 function paintRoundCount(){
   var btn=$('roundSave'); if(!btn) return;
-  var n=roundFilled().length;
+  var filled=roundFilled(), n=filled.length;
+  var tot=$('roundTotal'); if(tot) tot.textContent = n>1 ? fmtWt(filled.reduce(function(a,b){ return a+gFromInput(parseFloat(roundVals[b.id])); },0))+' in all' : '';
   btn.disabled=!n; btn.textContent = n ? 'Save '+countWord(n,'harvest') : 'Save harvests';
   var kp=$('roundKeep'); if(kp) kp.style.display = n && roundKept ? '' : 'none';
   var cl=$('roundClear'); if(cl) cl.style.display = n ? '' : 'none';
@@ -3443,12 +3462,12 @@ function paintRoundSlip(input){
 }
 function openRound(){
   var d=readRoundDraft(), kept=d ? roundFilled(d.vals).length : 0;
-  roundOpen=true; editingYieldId=null;
+  roundOpen=true; roundQuietOpen=false; editingYieldId=null;
   roundVals=kept ? d.vals : {}; roundDay=kept ? d.day : today(); roundKept=!!kept;
   roundFrom=kept ? countWord(kept,'weight')+' you typed '+(d.day===today() ? 'earlier' : 'for '+d.day)+(kept===1?' is':' are')+' still here.' : '';
   renderBatchList();
   var first=document.querySelector('#roundForm .roundInput'); if(first) try{ first.focus(); }catch(_){}
-  if(window.track) try{ track('growlog_round_open',{n:roundRuns().length, kept:kept}); }catch(_){}
+  if(window.track) try{ track('growlog_round_open',{n:roundRuns().length, kept:kept, folded:document.querySelectorAll('#roundQuiet .roundRow').length}); }catch(_){}
 }
 function closeRound(){ roundOpen=false; roundVals={}; renderBatchList(); }      // the numbers stay on the device
 function clearRound(){
@@ -3482,6 +3501,7 @@ document.addEventListener('click',function(e){
   if(e.target && e.target.closest && e.target.closest('[data-round="clear"]')){ clearRound(); return; }
   if(e.target && e.target.id==='roundBtn') openRound();
 });
+document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='roundQuiet') roundQuietOpen=e.target.open; },true);
 function renderBatchList(){
   var list=$('batchList'), bar=$('listBar');
   if(!state.batches.length){ list.innerHTML=''; bar.style.display='none'; $('empty').style.display='block'; return; }
@@ -5265,7 +5285,10 @@ table.strain td.pub{color:var(--muted);white-space:nowrap}
 .listbar input{flex:1;min-width:140px}
 .roundForm .roundRow{padding:6px 0;border-top:1px solid var(--line,#eee)}
 .roundForm .roundRow label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-weight:400}
-.roundForm .rname{flex:1 1 220px}
+.roundForm .rname{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
+.roundForm summary{cursor:pointer;padding:10px 0;border-top:1px solid var(--line,#eee);font-weight:700}
+.roundForm .roundBar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px 0;background:var(--surface-2,#fff);border-top:1px solid var(--line,#ddd)}
+.roundForm .roundBar [data-round="close"]{margin-left:auto}
 .roundForm .roundInput{width:7em;font:inherit;padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px}
 .roundForm .flushSlip{display:block;color:#a14b00;margin:2px 0 4px}
 .mini{font:inherit;font-size:.84rem;font-weight:700;padding:7px 12px;border-radius:999px;
