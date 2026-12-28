@@ -104,6 +104,18 @@
   if (/interactive|complete/.test(document.readyState)) pv();
   else window.addEventListener("DOMContentLoaded", pv);
 
+  // Which languages do growers need this site in (I227)? A page being translated says so itself:
+  // Google Translate, in Chrome or as a translated copy, sets a class and the target language
+  // on <html>. One event per page load, the language code only.
+  var told = false;
+  function translated() {
+    var h = document.documentElement;
+    if (told || !topFrame || !/(^|\s)translated-(ltr|rtl)(\s|$)/.test(h.className)) return;
+    told = true;
+    send("page_translated", { to: String(h.lang || "").slice(0, 12), copy: /(^|\.)translate\.goog$/i.test(location.hostname) ? 1 : 0 });
+  }
+  try { new MutationObserver(translated).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); translated(); } catch (e) {}
+
   // Declarative click tracking: <a data-track="event_name">…</a>
   // ⚠️ This fires on the CLICK, in the capture phase, before any handler runs and whether or
   // not that handler does anything — so it counts an INTENTION, not an outcome. An explicit

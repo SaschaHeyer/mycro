@@ -434,8 +434,9 @@
             '<button type="button" class="mini" data-rev="' + esc(r.id) + '">Restore this</button></li>';
         }).join('') + '</ul>';
       box.addEventListener('click', function (e) {
-        var id = e.target && e.target.getAttribute && e.target.getAttribute('data-rev');
-        if (id) restore(id, e.target);
+        // closest: a translated page wraps the button's words in <font>, and the click lands there (I227)
+        var b = e.target && e.target.closest && e.target.closest('[data-rev]');
+        if (b) restore(b.getAttribute('data-rev'), b);
       });
     }).catch(function () {
       box.innerHTML = '<p class="acctHint">Could not load your history just now.</p>';

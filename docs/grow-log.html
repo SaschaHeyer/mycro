@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-27","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-28","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -701,11 +701,12 @@
 <script src="/newspecies.js?v=1"></script>
 <script src="/generation.js?v=1"></script>
 <script src="/csvimport.js?v=5"></script>
-<script src="/account.js?v=19"></script>
+<script src="/account.js?v=20"></script>
 <script src="/pwa.js?v=1"></script>
 <script src="/nudge.js?v=2"></script>
 <script src="/scanfocus.js?v=1"></script>
 <script src="/logsync.js?v=3"></script>
+<script src="/translated.js?v=1"></script>
 <script>
 /* ---------- Mushroom Grow Log — no backend, localStorage only ----------
    Resilience: versioned key + full-shape validation + self-healing render
@@ -1134,7 +1135,7 @@ function renderSpHint(){
   var runs=state.batches.filter(function(b){ return !!speciesMismatch(b); });
   if(!runs.length){ el.style.display='none'; el.innerHTML=''; return; }
   el.innerHTML='⚠ '+runs.length+' run'+(runs.length===1?' is':'s are')+' logged as a different species from the spawn '+(runs.length===1?'it was':'they were')+' made from: '+
-    runs.slice(0,6).map(function(b){ return '<a href="#batch-'+esc(b.id)+'"><code>'+esc(batchCode(b))+'</code></a>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
+    runs.slice(0,6).map(function(b){ return '<a href="#batch-'+esc(b.id)+'"><code translate="no">'+esc(batchCode(b))+'</code></a>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
     '. The card says which, and fixes it in one click.';
   el.style.display='block';
 }
@@ -1144,7 +1145,7 @@ function renderWtHint(){
   var runs=state.batches.filter(function(b){ return !!orderWeight(b); });
   if(!runs.length){ el.style.display='none'; el.innerHTML=''; return; }
   el.innerHTML='⚖ '+runs.length+' run'+(runs.length===1?' has':'s have')+' a dry weight per block several times your usual block, which fits the weight of the whole batch: '+
-    runs.slice(0,6).map(function(b){ return '<a href="#batch-'+esc(b.id)+'"><code>'+esc(batchCode(b))+'</code></a>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
+    runs.slice(0,6).map(function(b){ return '<a href="#batch-'+esc(b.id)+'"><code translate="no">'+esc(batchCode(b))+'</code></a>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
     '. Biological efficiency divides by it, so the card says what it would read per block.';
   el.style.display='block';
 }
@@ -1240,9 +1241,9 @@ function renderMixTwinHint(){
   var tw=mixTwins();
   if(!tw.length){ el.style.display='none'; el.innerHTML=''; return; }
   var t=tw[0], runs=function(n){ return n+' run'+(n===1?'':'s'); };
-  el.innerHTML='🧾 <b>'+esc(t.from.name)+'</b> ('+runs(t.from.n)+') looks like your <b>'+esc(t.to.name)+'</b> ('+runs(t.to.n)+') written short, '+
+  el.innerHTML='🧾 <b translate="no">'+esc(t.from.name)+'</b> ('+runs(t.from.n)+') looks like your <b translate="no">'+esc(t.to.name)+'</b> ('+runs(t.to.n)+') written short, '+
     'so the mix and cost tables count them as two recipes. '+
-    '<button class="mini solid" type="button" data-act="mixTwinMerge">Use '+esc(t.to.name)+' on all '+(t.from.n+t.to.n)+'</button> '+
+    '<button class="mini solid" type="button" data-act="mixTwinMerge">Use '+nt(t.to.name)+' on all '+(t.from.n+t.to.n)+'</button> '+
     '<button class="mini ghosty" type="button" data-act="mixTwinKeep">They are different</button>';
   el.setAttribute('data-pair', t.from.key+'|'+t.to.key);
   el.style.display='block';
@@ -1270,7 +1271,7 @@ function renderGenHint(){
   var el=$('genHint'); if(!el) return;
   var runs=genFromNotesRuns();
   if(!runs.length){ el.style.display='none'; el.innerHTML=''; return; }
-  var names=runs.slice(0,6).map(function(b){ return '<code>'+esc(batchCode(b))+'</code>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'');
+  var names=runs.slice(0,6).map(function(b){ return '<code translate="no">'+esc(batchCode(b))+'</code>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'');
   el.innerHTML='🧬 '+runs.length+' run'+(runs.length===1?' has':'s have')+' a generation written in '+(runs.length===1?'its':'their')+' notes ('+names+'). '+
     'Batches now have a Generation field that goes on the label and the CSV. '+
     '<button class="mini solid" type="button" data-act="genFromNotes">Copy it into the Generation field</button> '+
@@ -1315,17 +1316,17 @@ function parentOptionsHtml(b, keepId, labelled){
      already emptied into blocks, scrolled past every one of them to find the bag in their hand.
      Used and lost cultures stay pickable (a run is often logged after its bag was marked used),
      just below, in their own group. */
-  var cOpt=function(c){ return '<option value="'+esc(c.id)+'"'+(keepId===c.id?' selected':'')+'>'+
+  var cOpt=function(c){ return '<option value="'+esc(c.id)+'"'+(keepId===c.id?' selected':'')+' translate="no">'+
       esc(c.code)+(labelled?' · '+esc(CULTURE_LABEL[c.type]||c.type):'')+'</option>'; };
   var cOpen=cs.filter(function(c){ return !cultureDone(c); }), cDone=cs.filter(cultureDone);
   if(cOpen.length) h += '<optgroup label="From the Culture Library">'+cOpen.map(cOpt).join('')+'</optgroup>';
   if(cDone.length) h += '<optgroup label="Culture Library: used up or lost">'+cDone.map(cOpt).join('')+'</optgroup>';
   if(bs.length) h += '<optgroup label="Spawn in this log">'+bs.map(function(p){
-    return '<option value="'+esc(p.id)+'"'+(keepId===p.id?' selected':'')+'>'+
+    return '<option value="'+esc(p.id)+'"'+(keepId===p.id?' selected':'')+' translate="no">'+
       esc(batchCode(p))+' · '+esc(speciesLabel(p))+'</option>'; }).join('')+'</optgroup>';
   var ss=pickableSources(keepId);
   if(ss.length) h += '<optgroup label="Straight from a source (bought or collected)">'+ss.map(function(s){
-    return '<option value="'+esc(s.id)+'"'+(keepId===s.id?' selected':'')+'>'+
+    return '<option value="'+esc(s.id)+'"'+(keepId===s.id?' selected':'')+' translate="no">'+
       esc(s.code||'Source')+(s.supplier?' · '+esc(String(s.supplier).slice(0,40)):'')+'</option>'; }).join('')+'</optgroup>';
   return h;
 }
@@ -1549,7 +1550,7 @@ function lineWarnFor(id){
   if(!id) return null;
   var probe={id:'__pick__', parentId:id};
   var f=flaggedLine(probe);
-  if(f) return {kind:'flag', html:'<b class="culbad">⚑ '+esc(f.code)+(f.self?' is':', which this comes from, is')+' marked contaminated'+
+  if(f) return {kind:'flag', html:'<b class="culbad">⚑ '+nt(f.code)+(f.self?' is':', which this comes from, is')+' marked contaminated'+
       (CAUSE[f.cause] ? ': '+esc(CAUSE[f.cause]) : '')+'.</b> A run spawned from it will carry that warning.'};
   var sus=window.MycroLineClue ? MycroLineClue.suspectAbove(state, 'batch', probe) : null;
   if(sus){
@@ -1901,7 +1902,7 @@ function renderLoss(){
   /* Runs that may be losses and are not counted as any (I193): own runs only, display only. */
   var quiet=state.batches.filter(function(b){ return fruitingQuiet(b) && !isSeededBatch(b); });
   if(quiet.length){
-    var qb=sumBags(quiet), qn=quiet.map(function(b){ return esc(b.name||'unnamed'); });
+    var qb=sumBags(quiet), qn=quiet.map(function(b){ return nt(b.name||'unnamed'); });
     note += '<span id="lossQuiet" style="display:block;margin-top:8px">'+quiet.length+' more run'+(quiet.length===1?' has':'s have')+
       ' been in fruiting four weeks or longer with nothing picked ('+qb+' bag'+(qb===1?'':'s')+': '+
       (qn.length>6 ? qn.slice(0,6).join(', ')+' and '+(qn.length-6)+' more' : qn.join(', '))+
@@ -1985,7 +1986,7 @@ function causeClues(){
       if(m.ok) bits.push(m.ok+' came through');
       if(m.lost) bits.push(m.lost+' lost to something else');
       if(m.grow) bits.push(m.grow+' still growing');
-      return esc(m.name)+': '+bits.join(', ');
+      return nt(m.name)+': '+bits.join(', ');
     });
     var tail = parts.length
       ? ' Your other runs spawned that day, by substrate: '+parts.join('; ')+'.'
@@ -2146,13 +2147,13 @@ function renderSrcHint(lostAny){
   el.innerHTML = sug.map(function(x,i){
     var n=x.runs.length;
     var who = x.from==='sources'
-      ? 'Your Culture Library sources from <b>'+esc(x.name)+'</b> ('+x.srcCodes.map(esc).join(', ')+') all have <b>'+esc(x.code)+'</b> in their code. '
+      ? 'Your Culture Library sources from <b translate="no">'+esc(x.name)+'</b> ('+x.srcCodes.map(esc).join(', ')+') all have <b translate="no">'+esc(x.code)+'</b> in their code. '
       : x.from==='both'
-      ? 'The runs you tagged <b>'+esc(x.name)+'</b> and your Culture Library sources from it all have <b>'+esc(x.code)+'</b> in their name. '
-      : 'The runs you tagged <b>'+esc(x.name)+'</b> all have <b>'+esc(x.code)+'</b> in their name. ';
+      ? 'The runs you tagged <b translate="no">'+esc(x.name)+'</b> and your Culture Library sources from it all have <b translate="no">'+esc(x.code)+'</b> in their name. '
+      : 'The runs you tagged <b translate="no">'+esc(x.name)+'</b> all have <b translate="no">'+esc(x.code)+'</b> in their name. ';
     return '<p style="margin:0 2px 6px">'+who+
-      n+' untagged run'+(n===1?' does':'s do')+' too: '+x.runs.map(function(b){ return esc(b.name); }).join(', ')+'. '+
-      '<button class="mini" type="button" data-sug="'+i+'">Tick '+(n===1?'it':'them')+' for '+esc(x.name)+'</button></p>';
+      n+' untagged run'+(n===1?' does':'s do')+' too: '+x.runs.map(function(b){ return nt(b.name); }).join(', ')+'. '+
+      '<button class="mini" type="button" data-sug="'+i+'">Tick '+(n===1?'it':'them')+' for '+nt(x.name)+'</button></p>';
   }).join('');
 }
 function knownSuppliers(){
@@ -2213,8 +2214,8 @@ function sourceVerdict(rows, none){
   } else {
     clue = ' They were spawned on '+days.length+' different days, which points at the spawn more than at any one day\'s work.';
   }
-  return '<b>'+esc(worst.name)+'</b> has lost '+worst.lost+' of the '+worst.started+' bags it supplied so far ('+pct(worst)+'), against '+
-    best.lost+' of '+best.started+' ('+pct(best)+') from <b>'+esc(best.name)+'</b>.'+clue+gapTail;
+  return '<b translate="no">'+esc(worst.name)+'</b> has lost '+worst.lost+' of the '+worst.started+' bags it supplied so far ('+pct(worst)+'), against '+
+    best.lost+' of '+best.started+' ('+pct(best)+') from <b translate="no">'+esc(best.name)+'</b>.'+clue+gapTail;
 }
 /* ---- when each flush was picked (I180) ----
    A harvest was a weight with no day: a farm picking for a Saturday market logged seven runs in one
@@ -2326,7 +2327,7 @@ function renderMarkets(){
   $('marketTable').style.display = rows.length ? '' : 'none';
   $('marketBody').innerHTML = rows.map(function(r){
     var m=r.m;
-    return '<tr data-mid="'+esc(m.id)+'"><td><b>'+esc(fmtDay(m.date))+'</b> '+esc(m.name)+
+    return '<tr data-mid="'+esc(m.id)+'"><td><b>'+esc(fmtDay(m.date))+'</b> '+nt(m.name)+
       (r.wkPicked!=null ? '<div class="picksp">picked that week: '+fmtWt(r.wkPicked)+'</div>' : '')+'</td>'+
       '<td><b>'+money(m.takings)+'</b></td>'+
       '<td>'+(r.sold!=null ? fmtWt(r.sold) : '<span class="muted">—</span>')+'</td>'+
@@ -2482,15 +2483,15 @@ function renderMix(){
   var fmt=function(n){ return (Math.round(n*10)/10)+' day'+(n===1?'':'s'); };
   $('mixBody').innerHTML = sps.map(function(sp){
     return sp.list.map(function(m,i){
-      return '<tr><td>'+(i?'':'<b>'+esc(sp.label)+'</b>')+'</td><td>'+esc(m.name)+'</td><td>'+m.days.length+'</td>'+
+      return '<tr><td>'+(i?'':'<b>'+esc(sp.label)+'</b>')+'</td><td translate="no">'+esc(m.name)+'</td><td>'+m.days.length+'</td>'+
         '<td>'+fmt(m.med)+'</td><td>'+(m.days.length>1?m.min+' – '+m.max:'—')+'</td></tr>';
     }).join('');
   }).join('');
   var said=[];
   sps.forEach(function(sp){
     var v=mixVerdict(sp); if(!v) return;
-    said.push('<b>'+esc(sp.label)+'</b>: every run on '+esc(v.fast.name)+' ('+v.fast.days.length+') went to fruiting sooner than every run on '+
-      esc(v.slow.name)+' ('+v.slow.days.length+'), typically '+fmt(v.fast.med)+' against '+fmt(v.slow.med)+'.');
+    said.push('<b>'+esc(sp.label)+'</b>: every run on '+nt(v.fast.name)+' ('+v.fast.days.length+') went to fruiting sooner than every run on '+
+      nt(v.slow.name)+' ('+v.slow.days.length+'), typically '+fmt(v.fast.med)+' against '+fmt(v.slow.med)+'.');
   });
   $('mixNote').innerHTML = (said.length ? said.join(' ')+' ' :
       'No mix is clearly faster yet: a mix needs two measured runs, and every one of them sooner than every run on the other. ')+
@@ -2508,7 +2509,7 @@ function renderSources(){
   if(lostAny && r.rows.length>=2){
     var all=r.rows.slice(); if(r.none.started) all.push(r.none);
     $('srcBody').innerHTML = all.map(function(g){
-      return '<tr'+(g.name?'':' class="muted"')+'><td>'+(g.name?esc(g.name):'No source recorded')+'</td>'+
+      return '<tr'+(g.name?'':' class="muted"')+'><td>'+(g.name?nt(g.name):'No source recorded')+'</td>'+
         '<td>'+g.started+'</td><td>'+g.lost+'</td><td>'+g.harv+'</td><td>'+g.grow+'</td>'+
         '<td>'+(g.name?Math.round(g.lost/g.started*100)+'%':'—')+'</td></tr>';
     }).join('');
@@ -2521,7 +2522,7 @@ function renderSources(){
     set.style.display = roots.length ? 'block' : 'none';
     $('srcList').innerHTML = roots.map(function(b){
       return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="'+esc(b.id)+'"> '+
-        '<span><b>'+esc(b.name||'Untitled batch')+'</b> <span class="muted">· '+esc(speciesLabel(b))+' · spawned '+esc(fmtDay(b.inoculatedOn))+
+        '<span><b translate="no">'+esc(b.name||'Untitled batch')+'</b> <span class="muted">· '+esc(speciesLabel(b))+' · spawned '+esc(fmtDay(b.inoculatedOn))+
         ' · '+bagsOf(b)+' bag'+(bagsOf(b)===1?'':'s')+(b.stage==='contaminated'?' · lost':'')+'</span></span></label>';
     }).join('');
   }
@@ -2566,8 +2567,8 @@ function substrateVerdict(rows, none){
   if(!found.length)
     return 'No clear gap yet between two substrates of the same species. That can change as more bags finish.'+tail;
   return found.map(function(p){
-    return 'On <b>'+esc(p[0].sp)+'</b>, <b>'+esc(p[0].name)+'</b> has lost '+p[0].lost+' of '+p[0].started+' bags ('+pct(p[0])+'), against '+
-      p[1].lost+' of '+p[1].started+' ('+pct(p[1])+') on <b>'+esc(p[1].name)+'</b>.';
+    return 'On <b>'+esc(p[0].sp)+'</b>, <b translate="no">'+esc(p[0].name)+'</b> has lost '+p[0].lost+' of '+p[0].started+' bags ('+pct(p[0])+'), against '+
+      p[1].lost+' of '+p[1].started+' ('+pct(p[1])+') on <b translate="no">'+esc(p[1].name)+'</b>.';
   }).join(' ')+' A gap like this can also come from when or how those bags were made, so check that before changing the recipe.'+tail;
 }
 function renderSubstrates(){
@@ -2576,7 +2577,7 @@ function renderSubstrates(){
   var r=substrateRows();
   if(!lostAny || r.rows.length<2){ wrap.style.display='none'; return; }
   var html=r.rows.map(function(g){
-    return '<tr><td>'+esc(g.sp)+'</td><td>'+esc(g.name)+'</td><td>'+g.started+'</td><td>'+g.lost+'</td><td>'+g.harv+'</td><td>'+g.grow+'</td>'+
+    return '<tr><td>'+esc(g.sp)+'</td><td translate="no">'+esc(g.name)+'</td><td>'+g.started+'</td><td>'+g.lost+'</td><td>'+g.harv+'</td><td>'+g.grow+'</td>'+
       '<td>'+Math.round(g.share*100)+'%</td></tr>';
   }).join('');
   if(r.none.started) html+='<tr class="muted"><td>—</td><td>No substrate recorded</td><td>'+r.none.started+'</td><td>'+r.none.lost+'</td><td></td><td></td><td>—</td></tr>';
@@ -2637,6 +2638,10 @@ function renderStrains(){
 }
 
 /* ---- batch rows ---- */
+/* What a grower typed (names, codes, suppliers) must read the same on screen as on the bag.
+   A browser translating the page turned "Blue bucket 1" into "Cubo azul 1" (I227). nt() is
+   esc() for text; where a tag already wraps the value, the tag carries translate="no". */
+function nt(v){ return '<span translate="no">'+esc(v)+'</span>'; }
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
@@ -2739,7 +2744,7 @@ function contamFormHtml(b){
   var fl = flaggedLine(b);   // a culture in the library, or spawn logged here (I133)
   var clue = (fl && causeIsNamed(fl.cause))
     ? '<div class="cluehint" style="flex-basis:100%;font-size:.85rem;color:var(--muted)">'+
-      'A clue, not the answer: <code>'+esc(fl.code)+'</code>, '+(fl.kind==='batch'?'spawn':'a culture')+' this run came from, was flagged contaminated: '+
+      'A clue, not the answer: <code translate="no">'+esc(fl.code)+'</code>, '+(fl.kind==='batch'?'spawn':'a culture')+' this run came from, was flagged contaminated: '+
       esc(CAUSE[fl.cause])+'.</div>'
     : '';
   return '<form class="yieldForm" onsubmit="return saveContam(event,\''+b.id+'\')">'+clue+
@@ -2801,7 +2806,7 @@ function editLotHintText(id){
   [[nm,'name'],[cd,'batch number']].forEach(function(p){
     var hit=lotClashFor(p[0], id);
     if(hit && out.length<2 && !(out.length && String(p[0]).trim().toLowerCase()===String(nm).trim().toLowerCase()))
-      out.push('<b class="culbad">'+esc(String(p[0]).trim())+'</b> is already on <a href="#batch-'+esc(hit.id)+'">'+esc(hit.name)+'</a>'+
+      out.push('<b class="culbad">'+esc(String(p[0]).trim())+'</b> is already on <a href="#batch-'+esc(hit.id)+'">'+nt(hit.name)+'</a>'+
         (hit.inoculatedOn ? ' (spawned '+esc(fmtDay(hit.inoculatedOn))+')' : ''));
   });
   return out.length ? '⚠ '+out.join('; ')+'. Labels and the delivery label print it, so give this run one of its own. You can still save.' : '';
@@ -2816,7 +2821,7 @@ function renderCodeHint(){
   var v=$('f-code').value, hit=lotClashFor(v, null);
   if(!hit){ el.style.display='none'; el.innerHTML=''; return; }
   el.style.display='';
-  el.innerHTML='<span class="clash">'+esc(String(v).trim())+' is already on '+esc(hit.name)+'.</span> A buyer\'s label carries this number, so each run needs its own.';
+  el.innerHTML='<span class="clash">'+esc(String(v).trim())+' is already on '+nt(hit.name)+'.</span> A buyer\'s label carries this number, so each run needs its own.';
 }
 document.addEventListener('input',function(e){
   var id=e.target && e.target.id;
@@ -3001,7 +3006,7 @@ function actionsHtml(b){
     costBtn += '<button class="mini" data-act="split" data-id="'+b.id+'">✂ Split off bags</button>';
   var backTo=putBackTarget(b);
   if(backTo)
-    costBtn += '<button class="mini" data-act="putback" data-id="'+b.id+'">↩ Put back into '+esc(backTo.name)+'</button>';
+    costBtn += '<button class="mini" data-act="putback" data-id="'+b.id+'">↩ Put back into '+nt(backTo.name)+'</button>';
   if(b.species==='other')
     costBtn += '<button class="mini" data-act="spname" data-id="'+b.id+'">🏷 '+(speciesName(b)?'Rename species':'Name species')+'</button>';
   if(b.stage==='contaminated' || b.stage==='harvested'){
@@ -3060,7 +3065,7 @@ function batchHtml(b){
   var chipCls = {inoculated:'chip-inoc',colonizing:'chip-col',fruiting:'chip-fruit',harvested:'chip-harv',contaminated:'chip-contam'}[b.stage];
   var meta = fmtWt(b.dryG)+' dry/block · '+b.blocks+' block'+(b.blocks===1?'':'s')+' · inoculated '+esc(b.inoculatedOn)+
              ' ('+daysSince(b.inoculatedOn)+'d ago)'+
-             (supplierOf(b) ? ' · spawn from '+esc(supplierOf(b)) : '')+
+             (supplierOf(b) ? ' · spawn from '+nt(supplierOf(b)) : '')+
              (genOf(b)!=null ? ' · '+esc(MycroGen.label(genOf(b))) : '')+
              (isFinishedRun(b) ? ' · <b>bag finished '+esc(fmtDay(b.doneAt))+'</b>' : '');
   var fl=(b.flushes||[]);
@@ -3115,13 +3120,13 @@ function batchHtml(b){
   var flagWhat = (flag && causeIsNamed(flag.cause)) ? ' ('+esc(CAUSE[flag.cause])+')' : '';
   var flagTxt = !flag ? '' : (flag.self
     ? ' <b class="culbad">— that '+(flag.kind==='batch'?'spawn is marked':'culture is flagged')+' contaminated'+flagWhat+'</b>'
-    : ' <b class="culbad">— descended from '+esc(flag.code)+', flagged contaminated'+flagWhat+'</b>');
+    : ' <b class="culbad">— descended from '+nt(flag.code)+', flagged contaminated'+flagWhat+'</b>');
   var culLine = cul
-    ? '<div class="culline">🧬 Spawned from <a href="culture-library.html?c='+encodeURIComponent(cul.id)+'"><code>'+esc(cul.code)+'</code></a>'+flagTxt+'</div>'
+    ? '<div class="culline">🧬 Spawned from <a href="culture-library.html?c='+encodeURIComponent(cul.id)+'"><code translate="no">'+esc(cul.code)+'</code></a>'+flagTxt+'</div>'
     : pb
-    ? '<div class="culline">🧬 Spawned from <a href="#batch-'+esc(pb.id)+'"><code>'+esc(batchCode(pb))+'</code></a> in this log'+flagTxt+'</div>'
+    ? '<div class="culline">🧬 Spawned from <a href="#batch-'+esc(pb.id)+'"><code translate="no">'+esc(batchCode(pb))+'</code></a> in this log'+flagTxt+'</div>'
     : ps
-    ? '<div class="culline">🧬 Spawned straight from source <a href="culture-library.html"><code>'+esc(ps.code||'Source')+'</code></a>'+
+    ? '<div class="culline">🧬 Spawned straight from source <a href="culture-library.html"><code translate="no">'+esc(ps.code||'Source')+'</code></a>'+
         (ps.kind!=='wild' && ps.supplier ? ' ('+esc(String(ps.supplier).slice(0,60))+')' : '')+'</div>'
     : '';
   var mis = speciesMismatch(b);                                         // (I164 c)
@@ -3138,13 +3143,13 @@ function batchHtml(b){
     culLine += '<div class="culline suspect"><b class="culbad">⚠ '+MycroLineClue.lossSentence(sus, esc, CAUSE[sus.cause])+'</b> '+
       'This run came from the same '+esc(susKind)+'. A clue, not the answer: two losses to one mould off one '+esc(susKind)+
       ' usually means it came in with the spawn, so look this one over before it goes into fruiting.'+
-      (sus.kind==='culture' ? ' <a href="culture-library.html?c='+encodeURIComponent(sus.rec.id)+'">See '+esc(sus.code)+' in the Culture Library</a>' : '')+'</div>';
+      (sus.kind==='culture' ? ' <a href="culture-library.html?c='+encodeURIComponent(sus.rec.id)+'">See '+nt(sus.code)+' in the Culture Library</a>' : '')+'</div>';
   }
   var twins = []; try{ twins = lotTwins(b); }catch(_){}               // (I191) a clue must never break the card
   if(twins.length){
     var shared = lotShared(b, twins[0]);
     culLine += '<div class="culline lotclash"><b class="culbad">⚠ '+esc(shared)+' is also on '+
-      twins.slice(0,3).map(function(o){ return '<a href="#batch-'+esc(o.id)+'">'+esc(o.name)+'</a>'+(o.inoculatedOn?' (spawned '+esc(fmtDay(o.inoculatedOn))+')':''); }).join(', ')+
+      twins.slice(0,3).map(function(o){ return '<a href="#batch-'+esc(o.id)+'">'+nt(o.name)+'</a>'+(o.inoculatedOn?' (spawned '+esc(fmtDay(o.inoculatedOn))+')':''); }).join(', ')+
       (twins.length>3 ? ' and '+(twins.length-3)+' more' : '')+'.</b> '+
       'Block labels and the batch number on a buyer\'s delivery label carry it, so a harvest or a recall can land on the wrong run. Give one of them its own. '+
       '<button class="mini" type="button" data-act="edit" data-id="'+b.id+'">Edit the batch</button></div>';
@@ -3171,10 +3176,10 @@ function batchHtml(b){
   if(kids.length){
     var kb = kids.reduce(function(a,x){ return a+(x.blocks||0); },0);
     culLine += '<div class="culline">↳ Went into '+kids.length+' batch'+(kids.length===1?'':'es')+
-      ' ('+kb+' block'+(kb===1?'':'s')+'): '+kids.map(function(x){ return '<code>'+esc(batchCode(x))+'</code>'; }).join(', ')+'</div>';
+      ' ('+kb+' block'+(kb===1?'':'s')+'): '+kids.map(function(x){ return '<code translate="no">'+esc(batchCode(x))+'</code>'; }).join(', ')+'</div>';
   }
   return '<div class="batch" id="batch-'+esc(b.id)+'">'+
-    '<div class="bhead"><div><span class="bname">'+esc(b.name||'Untitled batch')+'</span> '+
+    '<div class="bhead"><div><span class="bname" translate="no">'+esc(b.name||'Untitled batch')+'</span> '+
       '<span class="chip '+chipCls+'">'+(b.stage==='contaminated' && causeOf(b)==='stalled' ? 'Stalled' : STAGE_LABEL[b.stage])+'</span></div>'+
       '<span class="bsp">'+esc(speciesLabel(b))+'</span></div>'+
     '<div class="bmeta">'+meta+'</div>'+ stageLineHtml(b)+
@@ -3190,6 +3195,7 @@ function render(){
     try{ save(); paint(); }catch(e2){} }
 }
 function paint(){
+  if(copyNote) copyNote.paint();
   syncUnit();
   setUnitLabels();
   renderSummary();
@@ -3307,7 +3313,7 @@ function renderEndedHint(){
   var runs = listShowChoice()==='ended' ? quietHarvested() : [];
   if(!runs.length){ el.style.display='none'; el.innerHTML=''; return; }
   el.innerHTML=countWord(runs.length,'harvested run has','harvested runs have')+' had nothing picked for four weeks or more: '+
-    runs.slice(0,6).map(function(b){ return '<b>'+esc(b.name)+'</b>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
+    runs.slice(0,6).map(function(b){ return '<b translate="no">'+esc(b.name)+'</b>'; }).join(', ')+(runs.length>6?' and '+(runs.length-6)+' more':'')+
     '. If '+(runs.length===1?'that bag is':'those bags are')+' spent, <button class="mini" type="button" data-ended="mark">✓ Mark '+
     (runs.length===1?'it':'them')+' finished</button> They stay in every number, just off this list.';
   el.style.display='';
@@ -3386,7 +3392,7 @@ function roundRowHtml(b){
   var n=(b.flushes||[]).length, last=n ? b.flushes[n-1] : null, d=lastPickDay(b);
   var info = speciesLabel(b)+' · flush '+(n+1)+(n && last!=null ? ' · last '+fmtWt(last)+(d && n ? ' on '+d : '') : ' · first harvest');
   var v=Object.prototype.hasOwnProperty.call(roundVals,b.id) ? roundVals[b.id] : '';
-  return '<div class="roundRow" data-id="'+esc(b.id)+'"><label><span class="rname"><b>'+esc(b.name)+'</b> <span class="muted">'+esc(info)+'</span></span>'+
+  return '<div class="roundRow" data-id="'+esc(b.id)+'"><label><span class="rname"><b translate="no">'+esc(b.name)+'</b> <span class="muted">'+esc(info)+'</span></span>'+
     '<input class="roundInput" type="number" step="any" min="0" inputmode="decimal" autocomplete="off" data-id="'+esc(b.id)+'" value="'+esc(v)+'" aria-label="'+esc(b.name)+' weight in '+unit+'"> '+unit+'</label>'+
     '<span class="hint roundDone" style="display:none"></span>'+
     '<span class="hint flushSlip" style="display:none"></span></div>';
@@ -3499,7 +3505,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('click',function(e){
   var t=e.target && e.target.closest && e.target.closest('[data-round="close"]'); if(t){ closeRound(); return; }
   if(e.target && e.target.closest && e.target.closest('[data-round="clear"]')){ clearRound(); return; }
-  if(e.target && e.target.id==='roundBtn') openRound();
+  if(e.target && e.target.closest && e.target.closest('#roundBtn')) openRound();   // closest: a translated page wraps button text in <font> (I227)
 });
 document.addEventListener('toggle',function(e){ if(e.target && e.target.id==='roundQuiet') roundQuietOpen=e.target.open; },true);
 function renderBatchList(){
@@ -4031,7 +4037,7 @@ function clearSamples(){
     ' your own work still hangs off \u2014 deleting those would have broken something you logged.');
 }
 $('sampleNote').addEventListener('click', function(e){
-  if(!e.target || e.target.id!=='clearSamples') return;
+  if(!e.target.closest || !e.target.closest('#clearSamples')) return;
   // Stated as a fact, not a promise: the examples are ours and nothing of theirs goes.
   if(confirm('Remove the example batches, contacts and deliveries we seeded? Everything you logged yourself stays exactly as it is.')) clearSamples();
 });
@@ -4301,10 +4307,10 @@ function renderContacts(){
   $('contactTable').style.display = cs.length ? '' : 'none';
   $('contactBody').innerHTML = cs.map(function(c){
     return '<tr>'+
-      '<td class="sname">'+esc(c.name)+'</td>'+
+      '<td class="sname" translate="no">'+esc(c.name)+'</td>'+
       '<td>'+esc(ROLE_LABEL[c.role]||'Other')+'</td>'+
-      '<td>'+esc(c.phone||'—')+'</td>'+
-      '<td class="daddr">'+(c.addr?esc(c.addr).replace(/\n/g,', '):'—')+'</td>'+
+      '<td translate="no">'+esc(c.phone||'—')+'</td>'+
+      '<td class="daddr" translate="no">'+(c.addr?esc(c.addr).replace(/\n/g,', '):'—')+'</td>'+
       '<td style="white-space:nowrap">'+
         '<button class="mini" data-act="editContact" data-id="'+c.id+'">Edit</button> '+
         '<button class="mini ghosty" data-act="delContact" data-id="'+c.id+'">Delete</button></td>'+
@@ -4317,7 +4323,7 @@ function renderDeliverySelects(){
   var rank=function(m,k){ return m[k]==null ? 2 : m[k]; };   // 0 is a real rank, not a miss
   var bs=state.batches.slice().sort(function(a,b){ return rank(order,a.stage)-rank(order,b.stage); });
   bsel.innerHTML = bs.map(function(b){
-    return '<option value="'+b.id+'">'+esc(b.name)+(b.code?' ('+esc(b.code)+')':'')+'</option>';
+    return '<option value="'+b.id+'" translate="no">'+esc(b.name)+(b.code?' ('+esc(b.code)+')':'')+'</option>';
   }).join('');
   if(keep && find(keep)) bsel.value=keep;
 
@@ -4325,7 +4331,7 @@ function renderDeliverySelects(){
   var r={buyer:0,other:1,supplier:2};
   var cs=contacts().slice().sort(function(a,b){ return rank(r,a.role)-rank(r,b.role); });
   csel.innerHTML = '<option value="">— no buyer —</option>'+cs.map(function(c){
-    return '<option value="'+c.id+'">'+esc(c.name)+(c.role!=='buyer'?' ('+esc(ROLE_LABEL[c.role]||'Other')+')':'')+'</option>';
+    return '<option value="'+c.id+'" translate="no">'+esc(c.name)+(c.role!=='buyer'?' ('+esc(ROLE_LABEL[c.role]||'Other')+')':'')+'</option>';
   }).join('');
   if(keepC && contactOf(keepC)) csel.value=keepC;
   $('u-del').textContent='('+unit+')';
@@ -4338,7 +4344,7 @@ function renderDeliveryList(){
     var b=find(d.batchId), c=d.contactId?contactOf(d.contactId):null;
     return '<tr>'+
       '<td>'+esc(d.date)+'</td>'+
-      '<td class="sname">'+esc(c?c.name:'—')+'</td>'+
+      '<td class="sname" translate="no">'+esc(c?c.name:'—')+'</td>'+
       '<td>'+esc(b?batchNumber(b):'(deleted batch)')+'</td>'+
       '<td>'+fmtWt(d.weightG)+'</td>'+
       '<td style="white-space:nowrap">'+
@@ -4387,14 +4393,14 @@ function deliveryLabelHtml(d){
   return '<div class="lbl">'+
     '<div class="lmain">'+
       '<div class="leyebrow">Delivery</div>'+
-      '<div class="lname">'+esc(c?c.name:'—')+'</div>'+
+      '<div class="lname" translate="no">'+esc(c?c.name:'—')+'</div>'+
       (addr ? '<div class="laddr">'+addr+'</div>' : '')+
       '<table class="lfacts"><tbody>'+
         '<tr><th>Species</th><td>'+esc(b?speciesLabel(b):'—')+'</td></tr>'+
         '<tr><th>Weight</th><td>'+fmtWt(d.weightG)+'</td></tr>'+
         '<tr><th>Batch no.</th><td>'+esc(b?batchNumber(b):'—')+'</td></tr>'+
       '</tbody></table>'+
-      '<div class="lseller"><b>'+esc(sv.name||'')+'</b> · '+esc(sv.phone||'')+'</div>'+
+      '<div class="lseller"><b translate="no">'+esc(sv.name||'')+'</b> · '+esc(sv.phone||'')+'</div>'+
     '</div>'+
     (qr ? '<div class="lqr">'+qr+'<div class="lcap">'+esc(deliveryQrCaption())+'</div></div>' : '')+
   '</div>';
@@ -4539,7 +4545,7 @@ function labelHtml(b,qr,scanNote,on,copies){
       '</label>'+
       '<label class="lcopy">Copies <input type="number" min="1" max="99" step="1" value="'+copies+'"></label>'+
       (isSeededBatch(b) ? '<div class="lexmark">Example \u00b7 not one of your blocks</div>' : '')+
-      '<div class="lname">'+esc(b.name)+'</div>'+
+      '<div class="lname" translate="no">'+esc(b.name)+'</div>'+
       '<div class="lsp">'+esc(speciesLabel(b))+'</div>'+
       '<table class="lfacts"><tbody>'+
         '<tr><th>Spawned</th><td>'+esc(b.inoculatedOn)+' <span class="dim">(day '+daysSince(b.inoculatedOn)+')</span></td></tr>'+
@@ -4893,6 +4899,16 @@ $('backupEmailBtn').addEventListener('click',function(){
 function ownWorkCount(){
   return window.MycroSamples ? MycroSamples.ownTotal(state) : state.batches.length;
 }
+/* On Google Translate's copy of this page the log lives at another address (I227, translated.js). */
+var copyNote=window.MycroTranslated && MycroTranslated.init({
+  page:'/grow-log.html',
+  own:function(){ return ownWorkCount(); },
+  linkUrl:function(id){ return 'https://usemycro.com/grow-log.html?log='+id; },
+  backup:function(){
+    return logSync.backup().then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ try{ localStorage.setItem(CLOUD_KEY,j.id); }catch(e){} return j.id; });
+  }
+});
 (function initAccount(){
   if(!window.MycroAccount) return;
   MycroAccount.init({

@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-25","url":"https://usemycro.com/culture-library.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-28","url":"https://usemycro.com/culture-library.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -500,11 +500,12 @@
 <script src="/causes.js?v=2"></script>
 <script src="/lineclue.js?v=2"></script>
 <script src="/generation.js?v=1"></script>
-<script src="/account.js?v=19"></script>
+<script src="/account.js?v=20"></script>
 <script src="/pwa.js?v=1"></script>
 <script src="/nudge.js?v=2"></script>
 <script src="/scanfocus.js?v=1"></script>
 <script src="/logsync.js?v=3"></script>
+<script src="/translated.js?v=1"></script>
 <script>
 /* ---------- Mycro Culture Library — no backend, localStorage only ----------
    SHARES the grow log's state object (same KEY) so a grain spawn jar and the blocks
@@ -571,6 +572,10 @@ function today(){ return iso(new Date()); }
 function daysAgoIso(n){ var d=new Date(); d.setDate(d.getDate()-n); return iso(d); }
 function parseIso(s){ var p=String(s||'').split('-'); return new Date(+p[0],(+p[1]||1)-1,+p[2]||1); }
 function daysSince(s){ if(!s) return 0; var ms=parseIso(today())-parseIso(s); return Math.max(0,Math.round(ms/86400000)); }
+/* What a grower typed (names, codes, suppliers) must read the same on screen as on the bag.
+   A browser translating the page turned "Blue bucket 1" into "Cubo azul 1" (I227). nt() is
+   esc() for text; where a tag already wraps the value, the tag carries translate="no". */
+function nt(v){ return '<span translate="no">'+esc(v)+'</span>'; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
@@ -1204,7 +1209,7 @@ function renderWork(){
       : 'not shaken yet')+'</div>';
     else if(r.skipsShake) against += '<div class="sub">your '+esc(grainOf(r.c))+' usually goes through with no shake</div>';
     return '<tr>'+
-      '<td class="sname">'+esc(r.c.code)+
+      '<td class="sname" translate="no">'+esc(r.c.code)+
         '<div class="sub">'+esc(r.sp ? speciesLabelOf(r.c) : 'unknown species')+
         (r.c.notes ? ' · '+esc(r.c.notes) : '')+'</div></td>'+
       '<td><span class="sub">'+CTYPE[r.c.type].icon+' '+esc(CTYPE[r.c.type].label)+'</span></td>'+
@@ -1304,7 +1309,7 @@ function renderShelf(){
   $('shelfBody').innerHTML = rows.map(function(c){
     var st = shelfState(c), n = jarsOf(c);
     return '<tr data-id="'+esc(c.id)+'">'+
-      '<td class="sname">'+esc(c.code)+
+      '<td class="sname" translate="no">'+esc(c.code)+
         '<div class="sub">'+esc(speciesLabelOf(c) || 'unknown species')+
         (c.grain ? ' · '+esc(c.grain) : '')+(c.notes ? ' · '+esc(c.notes) : '')+'</div></td>'+
       '<td><span class="sub">'+CTYPE[c.type].icon+' '+esc(CTYPE[c.type].label)+
@@ -1380,14 +1385,14 @@ function renderArchive(){
   var h = '<div class="srccard archcard">';
   roots.sources.forEach(function(s){
     var d = descendants(s.id);
-    h += '<div class="archrow"><code class="ncode">'+esc(s.code)+'</code> '+
+    h += '<div class="archrow"><code class="ncode" translate="no">'+esc(s.code)+'</code> '+
       '<span class="sub">'+esc(SPECIES[s.species].label)+' · source · '+d.cultures.length+
       ' culture'+(d.cultures.length===1?'':'s')+' with it</span>'+
       '<button class="mini" data-act="unarchive" data-id="'+esc(s.id)+'">↩ Restore</button></div>';
   });
   roots.cultures.forEach(function(c){
     var d = descendants(c.id);
-    h += '<div class="archrow"><code class="ncode">'+esc(c.code)+'</code> '+
+    h += '<div class="archrow"><code class="ncode" translate="no">'+esc(c.code)+'</code> '+
       '<span class="sub">'+esc(CTYPE[c.type].label)+' · '+esc(CSTATUS[c.status].label.toLowerCase())+
       ' · made '+esc(c.createdAt)+(d.cultures.length?' · '+d.cultures.length+' below it':'')+'</span>'+
       '<button class="mini" data-act="unarchive" data-id="'+esc(c.id)+'">↩ Restore</button></div>';
@@ -1429,7 +1434,7 @@ function renderRisk(){
     var up = ancestry(c);
     var sib = childrenOf(c.parentId).filter(function(x){ return x.id!==c.id; });
     var rc = MycroCauses.of(c);
-    h += '<div class="riskrow"><b>'+esc(c.code)+'</b> <span class="muted">('+CTYPE[c.type].label+
+    h += '<div class="riskrow"><b translate="no">'+esc(c.code)+'</b> <span class="muted">('+CTYPE[c.type].label+
       (c.createdAt?', made '+daysSince(c.createdAt)+'d ago':'')+')</span>'+
       // Name the contaminant in the traceback when the grower did (I117), so the person checking
       // the jars below knows what they are looking for rather than just that something is wrong.
@@ -1441,17 +1446,17 @@ function renderRisk(){
       if(dj) tot.push(dj);
       if(db) tot.push(unitWord(db,'block'));
       h += '<div class="riskline"><span class="rl">Downstream — check or quarantine:</span> ' +
-        d.cultures.map(function(x){ var j=jarsOf(x); return '<code>'+esc(x.code)+'</code>'+(j?' ('+esc(unitWord(j,containerOf(x)))+')':''); })
-          .concat(d.batches.map(function(b){ return '<code>'+esc(b.name)+'</code>'+(typeof b.blocks==='number'?' ('+b.blocks+' block'+(b.blocks===1?'':'s')+')':''); }))
+        d.cultures.map(function(x){ var j=jarsOf(x); return '<code translate="no">'+esc(x.code)+'</code>'+(j?' ('+esc(unitWord(j,containerOf(x)))+')':''); })
+          .concat(d.batches.map(function(b){ return '<code translate="no">'+esc(b.name)+'</code>'+(typeof b.blocks==='number'?' ('+b.blocks+' block'+(b.blocks===1?'':'s')+')':''); }))
           .join(', ') +
         (tot.length ? ' <b>— ' + tot.join(' and ') + ' affected.</b>' : '') + '</div>';
     } else {
       h += '<div class="riskline"><span class="rl">Downstream:</span> nothing was made from it — the problem stopped here.</div>';
     }
     h += '<div class="riskline"><span class="rl">Upstream — where it could have come from:</span> ' +
-      (up.length ? up.map(function(a){ return '<code>'+esc(a.item.code)+'</code>'; }).join(' ← ') : 'unknown') + '</div>';
+      (up.length ? up.map(function(a){ return '<code translate="no">'+esc(a.item.code)+'</code>'; }).join(' ← ') : 'unknown') + '</div>';
     h += '<div class="riskline"><span class="rl">Siblings off the same parent:</span> ' +
-      (sib.length ? sib.map(function(x){ return '<code>'+esc(x.code)+'</code> <span class="muted">'+CSTATUS[x.status].label.toLowerCase()+'</span>'; }).join(', ') +
+      (sib.length ? sib.map(function(x){ return '<code translate="no">'+esc(x.code)+'</code> <span class="muted">'+CSTATUS[x.status].label.toLowerCase()+'</span>'; }).join(', ') +
         ' — if these are clean, it entered at your step; if they are failing too, it came in earlier.'
       : 'none — nothing else was made from that parent, so this one tells you nothing on its own yet.') + '</div>';
     /* The one inference the cause earns (I117), and only in its strong form: the SAME named
@@ -1461,9 +1466,9 @@ function renderRisk(){
       var same = sib.filter(function(x){ return x.status==='contaminated' && MycroCauses.of(x)===rc; });
       if(same.length)
         h += '<div class="riskline"><span class="rl">Same contaminant on a sibling:</span> '+
-          same.map(function(x){ return '<code>'+esc(x.code)+'</code>'; }).join(', ')+
+          same.map(function(x){ return '<code translate="no">'+esc(x.code)+'</code>'; }).join(', ')+
           ' was flagged for the same thing. Two cultures off one parent with one contaminant points at the parent'+
-          (up.length ? ' (<code>'+esc(up[0].item.code)+'</code>)' : '')+' or further up, more than at either transfer.</div>';
+          (up.length ? ' (<code translate="no">'+esc(up[0].item.code)+'</code>)' : '')+' or further up, more than at either transfer.</div>';
       /* The other direction (I159): the same named contaminant on the same kind of culture, made
          within a week, from lines that share NOTHING upstream. The source cannot be the common
          factor there, so the inference points at the bench. Found on a real farm: two LCs lost to
@@ -1471,7 +1476,7 @@ function renderRisk(){
       var peers = benchPeers(c, rc);
       if(peers.length)
         h += '<div class="riskline"><span class="rl">Same contaminant, unrelated line:</span> '+
-          peers.map(function(x){ return '<code>'+esc(x.code)+'</code> <span class="muted">(made '+
+          peers.map(function(x){ return '<code translate="no">'+esc(x.code)+'</code> <span class="muted">(made '+
             dayGap(x.createdAt, c.createdAt)+')</span>'; }).join(', ')+
           ' was lost to it too and shares no source or parent with this one. When one contaminant reaches '+
           ({petri:'plates', lc:'liquid cultures', grain:'grain spawn'})[c.type]+' from unrelated lines in the same week, the source is the least '+
@@ -1538,7 +1543,7 @@ function renderGrainHint(){
   var el=$('grainHint'); if(!el) return;
   var list=grainFromNotesCultures();
   if(!list.length){ el.style.display='none'; el.innerHTML=''; return; }
-  var names=list.slice(0,6).map(function(c){ return '<code>'+esc(c.code)+'</code> ('+esc(grainFromNotes(c.notes).toLowerCase())+')'; }).join(', ')+
+  var names=list.slice(0,6).map(function(c){ return '<code translate="no">'+esc(c.code)+'</code> ('+esc(grainFromNotes(c.notes).toLowerCase())+')'; }).join(', ')+
     (list.length>6?' and '+(list.length-6)+' more':'');
   el.innerHTML='🌾 '+list.length+' grain spawn '+(list.length===1?'culture has its':'cultures have their')+' grain written in the notes: '+names+'. '+
     'Grain spawn now has a Grain field, so the library can compare how each grain runs. '+
@@ -1674,9 +1679,9 @@ function renderStrains(){
     return '<tr>'+
       '<td class="sname">'+(r.best.length?'<span class="crown" title="fastest of this species in '+
         esc(r.best.map(function(t){ return CTYPE[t].label.toLowerCase(); }).join(', '))+'">🏆'+
-        (mixed ? ' '+esc(r.best.map(function(t){ return TYPE_SHORT[t]; }).join(', ')) : '')+'</span> ':'')+esc(r.src.code)+
+        (mixed ? ' '+esc(r.best.map(function(t){ return TYPE_SHORT[t]; }).join(', ')) : '')+'</span> ':'')+nt(r.src.code)+
         '<div class="sub">'+esc(sourceSpeciesLabel(r.src))+
-        (r.src.supplier ? ' · '+esc(r.src.supplier) : (r.src.kind==='wild' ? ' · wild' : ''))+'</div></td>'+
+        (r.src.supplier ? ' · '+nt(r.src.supplier) : (r.src.kind==='wild' ? ' · wild' : ''))+'</div></td>'+
       '<td>'+(r.n ? r.n+' culture'+(r.n>1?'s':'') : '<span class="sub">—</span>')+'</td>'+
       '<td'+(r.types.length?' class="lg"':'')+'>'+(r.types.length ? days : '<span class="sub">not recorded</span>')+'</td>'+
       '<td'+relCls+'>'+rel+'</td>'+
@@ -1709,7 +1714,7 @@ function genOf(c){ return window.MycroGen ? MycroGen.ofCulture(c, state) : null;
 function batchNodesHtml(bts){
   return bts.map(function(b){
     return '<div class="node blocknode" style="margin-left:18px">'+
-      '<div class="nhead"><span class="nico">🧱</span><code class="ncode">'+esc(b.name)+'</code>'+
+      '<div class="nhead"><span class="nico">🧱</span><code class="ncode" translate="no">'+esc(b.name)+'</code>'+
       '<span class="chip '+(b.stage==='contaminated'?'chip-bad':(b.stage==='harvested'?'chip-ok':'chip-used'))+'">'+
       esc(BATCH_STAGE[b.stage]||b.stage)+'</span>'+
       '<span class="nmeta">'+(typeof b.blocks==='number'?b.blocks+' block'+(b.blocks===1?'':'s'):'')+
@@ -1721,7 +1726,7 @@ function cultureNodeHtml(c, depth){
   var jars = jarsOf(c);
   var h = '<div class="node" id="node-'+esc(c.id)+'" style="margin-left:'+(depth*18)+'px">';
   h += '<div class="nhead"><span class="nico">'+CTYPE[c.type].icon+'</span>'+
-       '<code class="ncode">'+esc(c.code)+'</code> '+statusChip(c.status)+
+       '<code class="ncode" translate="no">'+esc(c.code)+'</code> '+statusChip(c.status)+
        (jars ? '<span class="chip chip-jars">'+esc(unitWord(jars, containerOf(c)))+'</span>' : '')+
        (grainOf(c) ? '<span class="chip chip-jars" title="The grain it was made on">on '+esc(grainLabel(grainOf(c)).toLowerCase())+'</span>' : '')+
        (genOf(c)!=null ? '<span class="chip chip-gen" title="Transfers away from the first culture made from the source, which is Gen 0">'+esc(MycroGen.label(genOf(c)))+'</span>' : '')+
@@ -1748,7 +1753,7 @@ function cultureNodeHtml(c, depth){
   if(sus){
     var lb = MycroLineClue.liveBelow(state, 'culture', c);
     var live = [];
-    if(lb.cultures.length) live.push(lb.cultures.length+' culture'+(lb.cultures.length===1?'':'s')+' ('+lb.cultures.map(function(x){ return '<code>'+esc(x.code)+'</code>'; }).join(', ')+')');
+    if(lb.cultures.length) live.push(lb.cultures.length+' culture'+(lb.cultures.length===1?'':'s')+' ('+lb.cultures.map(function(x){ return '<code translate="no">'+esc(x.code)+'</code>'; }).join(', ')+')');
     if(lb.batches.length) live.push(lb.batches.length+' run'+(lb.batches.length===1?'':'s')+', '+lb.blocks+' block'+(lb.blocks===1?'':'s')+' ('+lb.batches.map(function(x){ return '<code>'+esc((x.code&&String(x.code).trim())||x.name)+'</code>'; }).join(', ')+')');
     if(live.length || c.status==='healthy'){
       h += '<div class="perfline suspectline">⚠ <b>'+MycroLineClue.lossSentence(sus, esc, MycroCauses.CAUSE[sus.cause])+'</b> '+
@@ -1759,8 +1764,8 @@ function cultureNodeHtml(c, depth){
   }
   if(c.notes) h += '<div class="nnotes">'+esc(c.notes)+'</div>';
   var np = notesParent(c);
-  if(np) h += '<div class="perfline relinkhint">📎 Your notes say this came from <code>'+esc(np.code)+'</code>. '+
-    '<button class="mini" data-act="relink" data-id="'+c.id+'" data-kind="culture" data-parent="'+np.id+'">Link it under '+esc(np.code)+'</button> '+
+  if(np) h += '<div class="perfline relinkhint">📎 Your notes say this came from <code translate="no">'+esc(np.code)+'</code>. '+
+    '<button class="mini" data-act="relink" data-id="'+c.id+'" data-kind="culture" data-parent="'+np.id+'">Link it under '+nt(np.code)+'</button> '+
     '<span class="muted">Its code stays as written on the jar.</span></div>';
   h += '<div class="nactions">';
   h += '<button class="mini" data-act="edit" data-id="'+c.id+'">✎ Edit</button>';
@@ -1913,7 +1918,7 @@ function editCultureFormHtml(c){
     h += '<div class="abrow wide"><label>Made from</label><select id="e-parent">'+
       (pc.some(function(o){ return o.kind+':'+o.rec.id===cur; }) ? '' : '<option value="" selected>(not linked)</option>')+
       pc.map(function(o){ var v=o.kind+':'+o.rec.id;
-        return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(o.rec.code)+' · '+
+        return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+' translate="no">'+esc(o.rec.code)+' · '+
           esc(o.kind==='source' ? 'source' : CTYPE[o.rec.type].label)+'</option>'; }).join('')+
       '</select></div>';
   }
@@ -1994,7 +1999,7 @@ function sourceCardHtml(s){
   var kids = liveCultures().filter(function(c){ return c.parentKind==='source' && c.parentId===s.id; });
   var d = liveDescendants(s.id);
   var h = '<div class="srccard" id="src-'+esc(s.id)+'">';
-  h += '<div class="shead"><code class="scode">'+esc(s.code)+'</code>'+
+  h += '<div class="shead"><code class="scode" translate="no">'+esc(s.code)+'</code>'+
     '<span class="sname">'+esc(s.sci || (SPECIES[s.species]||SPECIES.other).sci || SPECIES[s.species].label)+'</span>'+
     '<span class="chip '+(s.kind==='wild'?'chip-wild':'chip-buy')+'">'+(s.kind==='wild'?'🌲 Wild sample':'📦 Purchased / given')+'</span></div>';
   h += '<div class="smeta">'+esc(SPECIES[s.species].label)+' · logged '+esc(s.acquiredAt);
@@ -2046,7 +2051,7 @@ function libFindRowHtml(m){
   var what = m.src ? (x.kind==='wild' ? '🌲 Wild source' : '📦 Source') : CTYPE[x.type].icon+' '+CTYPE[x.type].label;
   var sp = m.src ? ((SPECIES[x.species]||SPECIES.other).label + (x.species==='other' && x.sci ? ' ('+x.sci+')' : '')) : speciesLabelOf(x);
   var bk = m.src && x.contactId ? contactOf(x.contactId) : null, who = m.src ? (bk ? bk.name : x.supplier) : '';
-  return '<div class="findrow"><div><code class="ncode">'+esc(x.code)+'</code> <span class="muted">'+esc(what)+'</span>'+
+  return '<div class="findrow"><div><code class="ncode" translate="no">'+esc(x.code)+'</code> <span class="muted">'+esc(what)+'</span>'+
     (!m.src ? ' '+statusChip(x.status) : '')+(arch ? ' <span class="chip">🗄 archived</span>' : '')+'</div>'+
     '<div class="nmeta">'+esc(sp||'')+' · '+(m.src?'logged ':'made ')+esc(m.d)+(who ? ' · from '+esc(who) : '')+'</div>'+
     (arch ? '' : '<button class="mini" data-act="findgo" data-id="'+esc(x.id)+'" data-src="'+(m.src?1:0)+'">Show in the tree</button>')+'</div>';
@@ -2118,9 +2123,9 @@ function orphanCardHtml(roots){
   roots.forEach(function(c){
     h += '<div class="orphrow">';
     h += '<button class="mini" data-act="setsp" data-id="'+esc(c.id)+'">🧬 '+
-         (speciesOf(c) ? 'Change species of ' : 'Set species of ')+esc(c.code)+'</button>';
+         (speciesOf(c) ? 'Change species of ' : 'Set species of ')+nt(c.code)+'</button>';
     if(state.sources.length){
-      h += '<button class="mini" data-act="attach" data-id="'+esc(c.id)+'">📎 Attach '+esc(c.code)+' to a source</button>';
+      h += '<button class="mini" data-act="attach" data-id="'+esc(c.id)+'">📎 Attach '+nt(c.code)+' to a source</button>';
     }
     h += '</div>';
     if(speciesOn===c.id)   h += speciesFormHtml(c);
@@ -2140,7 +2145,7 @@ function orphanCardHtml(roots){
 function speciesFormHtml(c){
   var n = descendants(c.id).cultures.length, cur = speciesOf(c);
   return '<form class="addform" data-act="noop">'+
-    '<label>Species of <code>'+esc(c.code)+'</code>'+
+    '<label>Species of <code translate="no">'+esc(c.code)+'</code>'+
     '<select id="sp-pick">'+Object.keys(SPECIES).map(function(k){
       return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(SPECIES[k].label)+'</option>';
     }).join('')+'</select></label>'+
@@ -2154,9 +2159,9 @@ function speciesFormHtml(c){
 }
 function attachFormHtml(c){
   return '<form class="addform" data-act="noop">'+
-    '<label>Attach <code>'+esc(c.code)+'</code> to'+
+    '<label>Attach <code translate="no">'+esc(c.code)+'</code> to'+
     '<select id="at-src">'+state.sources.map(function(s){
-      return '<option value="'+esc(s.id)+'">'+esc(s.code)+' · '+esc(SPECIES[s.species].label)+'</option>';
+      return '<option value="'+esc(s.id)+'" translate="no">'+esc(s.code)+' · '+esc(SPECIES[s.species].label)+'</option>';
     }).join('')+'</select></label>'+
     '<div class="sub">Its tracking code stays exactly as it is — that code is what is written on the jar.</div>'+
     '<div class="nactions">'+
@@ -2179,7 +2184,7 @@ function renderBook(){
   wrap.style.display = list.length ? '' : 'none';   // no book yet → don't show an empty picker
   var keep=sel.value;
   sel.innerHTML = '<option value="">— type the supplier below —</option>'+list.map(function(c){
-    return '<option value="'+c.id+'">'+esc(c.name)+'</option>';
+    return '<option value="'+c.id+'" translate="no">'+esc(c.name)+'</option>';
   }).join('');
   if(keep && contactOf(keep)) sel.value=keep;
 }
@@ -2192,7 +2197,7 @@ function renderBook(){
     $('f-contact').value=[c.phone,c.email].filter(Boolean).join(' · ');
   });
 })();
-function paint(){ render(); renderSummary(); renderSampleNote(); renderShelf(); renderWork(); renderRisk(); renderGrainHint(); renderGrains(); renderStrains(); renderArchive(); renderBook(); }
+function paint(){ if(copyNote) copyNote.paint(); render(); renderSummary(); renderSampleNote(); renderShelf(); renderWork(); renderRisk(); renderGrainHint(); renderGrains(); renderStrains(); renderArchive(); renderBook(); }
 
 /* ---- actions ---- */
 function setKind(k){
@@ -2291,7 +2296,7 @@ $('grainHint').addEventListener('click', function(e){
   var b=e.target.closest('[data-act="grainFromNotes"]'); if(b) grainFromNotesApply();
 });
 $('sampleNote').addEventListener('click', function(e){
-  if(!e.target || e.target.id!=='clearSamples') return;
+  if(!e.target.closest || !e.target.closest('#clearSamples')) return;   // closest: a translated page wraps button text in <font> (I227)
   e.preventDefault();
   if(confirm('Remove the example sources, cultures, batches, contacts and deliveries we seeded? Everything you logged yourself stays exactly as it is.')) clearSamples();
 });
@@ -2472,7 +2477,7 @@ $('tree').addEventListener('click', function(e){
 
 /* Archive: the bar, the sweep, and putting anything back. */
 $('archiveBar').addEventListener('click', function(e){
-  if(!e.target || e.target.id!=='toggleArchive') return;
+  if(!e.target.closest || !e.target.closest('#toggleArchive')) return;
   e.preventDefault(); archiveOpen = !archiveOpen; renderArchive();
 });
 $('archiveList').addEventListener('click', function(e){
@@ -2582,9 +2587,9 @@ function cultureLabelHtml(c, on, copies){
   var ex = window.MycroSamples && MycroSamples.isSample('cultures', c.id);
   var jars = jarsOf(c);
   var rows = '<tr><th>Made</th><td>'+esc(c.createdAt)+' <span class="dim">(day '+daysSince(c.createdAt)+')</span></td></tr>';
-  if(parent) rows += '<tr><th>From</th><td>'+esc(parent.code)+'</td></tr>';
-  else if(src) rows += '<tr><th>Source</th><td>'+esc(src.code)+'</td></tr>';
-  if(src && src.kind==='purchased' && src.supplier) rows += '<tr><th>Supplier</th><td>'+esc(src.supplier)+'</td></tr>';
+  if(parent) rows += '<tr><th>From</th><td translate="no">'+esc(parent.code)+'</td></tr>';
+  else if(src) rows += '<tr><th>Source</th><td translate="no">'+esc(src.code)+'</td></tr>';
+  if(src && src.kind==='purchased' && src.supplier) rows += '<tr><th>Supplier</th><td translate="no">'+esc(src.supplier)+'</td></tr>';
   if(jars) rows += '<tr><th>Count</th><td>'+esc(unitWord(jars, containerOf(c)))+'</td></tr>';
   var qr = window.QR ? QR.svg(cultureQrUrl(c),150) : '';
   copies = Math.max(1, Math.min(99, copies||1));
@@ -2594,7 +2599,7 @@ function cultureLabelHtml(c, on, copies){
         (c.labelAt ? ' <span class="dim">(last printed '+esc(c.labelAt)+')</span>' : ' <span class="dim">(never printed)</span>')+'</label>'+
       '<label class="lcopy">Copies <input type="number" min="1" max="99" step="1" value="'+copies+'"></label>'+
       (ex ? '<div class="lexmark">Example · not one of your cultures</div>' : '')+
-      '<div class="lname">'+esc(c.code)+'</div>'+
+      '<div class="lname" translate="no">'+esc(c.code)+'</div>'+
       '<div class="lsp">'+esc(CTYPE[c.type].label)+(sp ? ' · '+esc(sp) : '')+(genOf(c)!=null ? ' · '+esc(MycroGen.label(genOf(c))) : '')+'</div>'+
       '<table class="lfacts"><tbody>'+rows+'</tbody></table>'+
       (c.notes ? '<div class="lnotes">'+esc(c.notes)+'</div>' : '')+
@@ -2954,6 +2959,16 @@ paint();
 function ownWorkCount(){
   return window.MycroSamples ? MycroSamples.ownTotal(state) : (state.cultures||[]).length;
 }
+/* On Google Translate's copy of this page the log lives at another address (I227, translated.js). */
+var copyNote=window.MycroTranslated && MycroTranslated.init({
+  page:'/culture-library.html',
+  own:function(){ return ownWorkCount(); },
+  linkUrl:function(id){ return 'https://usemycro.com/grow-log.html?log='+id; },
+  backup:function(){
+    return logSync.backup().then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ try{ localStorage.setItem(CLOUD_KEY,j.id); }catch(e){} return j.id; });
+  }
+});
 (function initAccount(){
   if(!window.MycroAccount) return;
   MycroAccount.init({
