@@ -24,11 +24,16 @@
     var home='https://usemycro.com'+cfg.page, busy=false;
     var box=document.createElement('div');
     box.id='copyNote'; box.className='note no-print'; box.setAttribute('role','note');
-    box.style.cssText='margin:0 0 16px;border-left:3px solid var(--brand)';
+    box.style.cssText='margin:0;border-left:3px solid var(--brand)';
     box.innerHTML='<p id="copyText" style="margin:0 0 8px"></p>'+
       '<button type="button" class="btn" id="copyGo" style="padding:8px 14px;font-size:.92rem"></button>'+
       '<p id="copyErr" role="status" style="margin:8px 0 0;display:none"></p>';
-    main.insertBefore(box, main.firstChild);
+    // Under the menu, not in <main>: on a phone the introduction above <main> is a full screen,
+    // and this has to be read before the first record is typed.
+    var frame=document.createElement('div'); frame.className='wrap no-print'; frame.style.paddingTop='14px';
+    frame.appendChild(box);
+    var nav=document.querySelector('nav');
+    if(nav && nav.parentNode) nav.parentNode.insertBefore(frame, nav.nextSibling); else main.insertBefore(frame, main.firstChild);
     var text=box.querySelector('#copyText'), go=box.querySelector('#copyGo'), err=box.querySelector('#copyErr'), shown='';
     function paint(){
       var own=cfg.own()>0, k=own?'move':'open';
