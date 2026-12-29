@@ -110,8 +110,10 @@
   }
   /* overwrite: this device's copy is meant to win outright (restoring a version), so a
      conflict takes the account's version number and sends again without merging. */
+  var lastSent = null;
   function sendLog(tries, overwrite) {
-    var b = readBase(), docStr = JSON.stringify(hooks.getState()), stamp = ls(DIRTY_KEY);
+    var b = readBase(), docStr = JSON.stringify(hooks.getState()), stamp = ls(DIRTY_KEY), before = lastSent;
+    lastSent = docStr;
     var body = { token: token(), data: hooks.getState() };
     if (b) body.base = b.at;
     return post('/api/account/log', body).then(function (j) {
@@ -122,7 +124,9 @@
       if (!(e && e.status === 409 && e.body && tries > 0)) throw e;
       var theirs = e.body.data, M = merger();
       if (theirs && !overwrite && M) {
-        adopt(M(b ? b.doc : null, hooks.getState(), theirs, { prefer: 'local' }));
+        // Our own last push, whose answer never arrived, is the base and not another device's work (I228).
+        var ours = before && sameDoc(theirs, JSON.parse(before));
+        adopt(M(ours ? theirs : (b ? b.doc : null), hooks.getState(), theirs, { prefer: 'local' }));
       }
       writeBase(e.body.updatedAt, JSON.stringify(theirs || {}));
       return sendLog(tries - 1, overwrite);

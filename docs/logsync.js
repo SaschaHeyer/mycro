@@ -48,7 +48,49 @@
       } else v = prefer==='remote' ? (r!==undefined?r:l) : (l!==undefined?l:r);
       if(v!==undefined) out[k]=v;
     });
+    if(base) mergeFlushes(base,local,remote,prefer,out);
     return out;
+  }
+  /* Two people harvest one bag on two devices (I228). flushes, flushDates and yieldG are one fact
+     in three fields: taken field by field, a weight logged on the phone and another on the laptop
+     conflicted and one of them was dropped, and a corrected weight beside a new flush came out as
+     one weight with two days. So when both sides changed the harvests they are merged as a list
+     of (weight, day): what either side added stays, what either side took out goes.
+     - the same weight on the same day from both sides is one harvest typed twice, or one push
+       whose answer got lost, so it counts once;
+     - one flush corrected on both sides is one flush: the preferred side's correction stands.
+     The result has one fixed order, so every device and store ends up with the same list. */
+  function flushList(o){
+    var f=Array.isArray(o.flushes) ? o.flushes : (typeof o.yieldG==='number' && o.yieldG>0 ? [o.yieldG] : []),
+        d=Array.isArray(o.flushDates) ? o.flushDates : [];
+    return f.map(function(g,i){ return {g:g, d:d[i]||''}; });
+  }
+  function without(list,take){
+    var rest=take.slice();
+    return list.filter(function(x){
+      for(var i=0;i<rest.length;i++) if(rest[i].g===x.g && rest[i].d===x.d){ rest.splice(i,1); return false; }
+      return true;
+    });
+  }
+  function mergeFlushes(base,local,remote,prefer,out){
+    if(!Array.isArray(local.flushes) || !Array.isArray(remote.flushes)) return;
+    var b=flushList(base), l=flushList(local), r=flushList(remote);
+    function eq(x,y){ return x.length===y.length && !without(x,y).length; }
+    if(eq(l,b) || eq(r,b) || eq(l,r)) return;            // only one side changed them: the rule above is right
+    var addL=without(l,b), addR=without(r,b), goneL=without(b,l), goneR=without(b,r);
+    var onlyL=without(addL,addR), onlyR=without(addR,addL), shared=without(addL,onlyL);
+    var goneBoth=without(goneL,without(goneL,goneR));
+    var rivals=Math.max(0,Math.min(goneBoth.length-shared.length,onlyL.length,onlyR.length));
+    if(prefer==='remote') onlyL=onlyL.slice(rivals); else onlyR=onlyR.slice(rivals);
+    var list=without(without(b,goneL),without(goneR,goneBoth)).concat(shared,onlyL,onlyR);
+    list.sort(function(x,y){ return x.d!==y.d ? (x.d<y.d?-1:1) : (x.d ? x.g-y.g : 0); });
+    out.flushes=list.map(function(x){ return x.g; });
+    out.flushDates=list.map(function(x){ return x.d||null; });
+    out.yieldG=out.flushes.reduce(function(a,g){ return a+g; },0);
+    // The run's harvest day is its latest one, whichever device logged it.
+    if(out.stage==='harvested' && local.stage==='harvested' && remote.stage==='harvested' &&
+       local.stageSince && remote.stageSince)
+      out.stageSince=local.stageSince>remote.stageSince ? local.stageSince : remote.stageSince;
   }
   function records(base,local,remote,prefer){
     function index(a){ var m=Object.create(null); (a||[]).forEach(function(r){ m[r.id]=r; }); return m; }
@@ -97,7 +139,7 @@
   function clearDirty(stamp){ try{ if(get(DIRTY)===stamp) localStorage.removeItem(DIRTY); }catch(e){} }
 
   function attach(cfg){
-    var API=cfg.api, timer=null, running=null, again=false;
+    var API=cfg.api, timer=null, running=null, again=false, lastSent=null;
     function status(t,err){ if(cfg.status) cfg.status(t,err); }
     /* The link's copy gets the same tidying a load gives this device's, or fields the tidy
        fills in read as edits and every pull would push straight back. */
@@ -123,12 +165,16 @@
       return true;
     }
     function post(id,at,tries){
-      var stamp=dirty(), docStr=JSON.stringify(cfg.state());
+      var stamp=dirty(), docStr=JSON.stringify(cfg.state()), before=lastSent;
+      lastSent=docStr;
       return send(id,cfg.state(),at).then(function(r){
         if(r.status===409 && tries>0){
           return r.json().then(function(j){
             var b=readBase(), theirs=norm(j.data);
-            adopt(merge(b?b.doc:null,cfg.state(),theirs,{prefer:'local'}),cfg.state());
+            /* On weak signal a push can arrive and its answer not. What the link holds then is our
+               own last copy, not another device's work: it is the base, not a rival (I228). */
+            var ours=before && same(theirs,norm(JSON.parse(before)));
+            adopt(merge(ours?theirs:(b?b.doc:null),cfg.state(),theirs,{prefer:'local'}),cfg.state());
             writeBase(id,j.updatedAt,JSON.stringify(theirs));
             return post(id,j.updatedAt,tries-1);
           });
