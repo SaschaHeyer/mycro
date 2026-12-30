@@ -32,7 +32,7 @@
 "description":"An honest comparison of MycoHub and Mycro for small commercial gourmet and functional mushroom farms — offline phone app vs. web-based grow-ops with a free, no-install Grow Log.",
 "author":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},
 "publisher":{"@type":"Organization","name":"Mycro"},
-"datePublished":"2026-06-14","dateModified":"2026-11-29",
+"datePublished":"2026-06-14","dateModified":"2026-12-30",
 "mainEntityOfPage":"https://usemycro.com/alternatives/mycohub.html",
 "image":"https://usemycro.com/og.png"}
 </script>
@@ -42,7 +42,7 @@
 {"@type":"Question","name":"Is there a mushroom grow log that works in a web browser instead of an app?","acceptedAnswer":{"@type":"Answer","text":"Yes. Mycro's Grow Log runs in any web browser on a phone or a laptop with nothing to download and no sign-up. You add a batch, advance it through inoculate, colonize, fruit and harvest, and it calculates biological efficiency, days in stage, an overdue-colonization flag and your contamination rate automatically. MycoHub, by contrast, is a native iOS and Android app that you install from the app store and use offline."}},
 {"@type":"Question","name":"Does MycoHub sync across devices or to the cloud?","acceptedAnswer":{"@type":"Answer","text":"No, and that is intentional. MycoHub is offline-first and stores everything locally on your device as a privacy feature, with optional encrypted backups on its paid tiers. That is great if you want your data to never touch a server, but it means you cannot open the same grow on a second phone, a laptop in the office, or share it with a co-grower. A farm that runs across more than one device or person needs cloud sync, which is what Mycro is being built around."}},
 {"@type":"Question","name":"Can I use MycoHub and Mycro together?","acceptedAnswer":{"@type":"Answer","text":"Yes. If you already like MycoHub for offline jar-side logging on your phone, keep it. Many growers use Mycro's free browser Grow Log alongside it to run the numbers — biological efficiency, contamination rate and cost per pound by species — and to handle the commercial side from a desktop. Nothing about Mycro requires you to stop using another app."}},
-{"@type":"Question","name":"How much does Mycro cost compared to MycoHub?","acceptedAnswer":{"@type":"Answer","text":"Mycro's free tools, including the Grow Log, calculators and guides, are free with no account. The full commercial platform is in Founding-Grower early access — a one-time $99 founding spot that locks in early-grower pricing. MycoHub is free with ads, a one-time $9.99 lifetime Starter tier, or Pro and Farm subscriptions ($29.99 and $89.99 per year). They price differently because they are built for different growers: MycoHub for the offline hobby phone user, Mycro for the small commercial gourmet farm."}}]}
+{"@type":"Question","name":"How much does Mycro cost compared to MycoHub?","acceptedAnswer":{"@type":"Answer","text":"Mycro's free tools, including the Grow Log, calculators and guides, are free with no account. A one-time $99 Founding Grower spot adds a sign-in account, earlier versions of your log and a weekly email, and locks in founder pricing. MycoHub is free with ads, a one-time $9.99 lifetime Starter tier, or Pro and Farm subscriptions ($29.99 and $89.99 per year). They price differently because they are built for different growers: MycoHub for the offline hobby phone user, Mycro for the small commercial gourmet farm."}}]}
 </script>
 <script src="/visit.js" defer></script>
 <script src="https://api.monstly.com/b.js" data-site="site_d1d6f08df39f" defer></script>
@@ -57,7 +57,7 @@
   <div class="nav-links">
     <a href="../grow-log.html" class="hide-sm">Grow Log</a>
     <a href="../calculator.html" class="hide-sm">Grow Calculator</a>
-    <a href="/#waitlist" class="btn" style="padding:8px 16px;font-size:.92rem">Get early access</a>
+    <a href="/grow-log.html" class="btn" style="padding:8px 16px;font-size:.92rem">Free Grow Log</a>
   </div>
 </div></nav>
 
@@ -144,8 +144,8 @@
         <tr><td>Native mobile app</td>
           <td class="c"><span class="part">~</span><small>mobile web</small></td>
           <td class="c"><span class="yes">✓</span><small>iOS + Android</small></td></tr>
-        <tr><td>Works 100% offline</td>
-          <td class="c"><span class="no">✗</span><small>web-based</small></td>
+        <tr><td>Works offline</td>
+          <td class="c"><span class="yes">✓</span><small>after the first visit</small></td>
           <td class="c"><span class="yes">✓</span><small>offline-first</small></td></tr>
         <tr><td>Auto biological efficiency + contamination rate</td>
           <td class="c"><span class="yes">✓</span><small>in the free tool</small></td>
@@ -153,14 +153,14 @@
         <tr class="win"><td><b>Open-source grow engine</b></td>
           <td class="c"><span class="yes">✓</span><small>MIT, on GitHub</small></td>
           <td class="c"><span class="no">✗</span></td></tr>
-        <tr><td>Cloud sync across devices / co-growers</td>
-          <td class="c"><span class="part">~</span><small>early access</small></td>
+        <tr><td>Same log on several devices</td>
+          <td class="c"><span class="yes">✓</span><small>free private link, or an account</small></td>
           <td class="c"><span class="no">✗</span><small>offline by design</small></td></tr>
         <tr><td>Built for commercial gourmet/functional farms</td>
           <td class="c"><span class="yes">✓</span></td>
           <td class="c"><span class="part">~</span><small>hobby/home focus</small></td></tr>
         <tr><td>One-time price option</td>
-          <td class="c"><span class="part">~</span><small>$99 founding (early access)</small></td>
+          <td class="c"><span class="part">~</span><small>$99 Founding Grower</small></td>
           <td class="c"><span class="yes">✓</span><small>$9.99 lifetime Starter</small></td></tr>
       </tbody>
     </table>
@@ -181,12 +181,14 @@
     </ul>
 
     <div class="cta-band" style="margin:26px 0 0;text-align:left">
-      <h2 style="color:#fff;margin-top:0">Start with the free Grow Log — then get early access</h2>
+      <h2 style="color:#fff;margin-top:0">Start with the free Grow Log</h2>
       <p style="margin-left:0">Mycro is web-based grow-ops built for small gourmet &amp; functional mushroom
-        farms. The Grow Log is free and opens in your browser right now. The full commercial platform —
-        cloud-synced batches, per-strain trends and the selling side — is in Founding-Grower early access.</p>
+        farms. The Grow Log is free and opens in your browser right now. So are the
+        per-strain table, delivery labels and a private link that opens your log on your other devices. A $99
+        one-time Founding Grower spot adds a sign-in account, earlier versions of your log you can restore,
+        and a weekly email about what needs you.</p>
       <a href="../grow-log.html" class="btn secondary" style="margin-right:8px">Open the free Grow Log</a>
-      <a href="/#waitlist" class="btn" style="background:var(--brand)">Get early access →</a>
+      <a href="/#founding" class="btn" style="background:var(--brand)">See the Founding Grower plan →</a>
     </div>
 
         <h2 style="margin-top:32px">Frequently asked questions</h2>
@@ -204,7 +206,7 @@
     <p>Yes. If you already like MycoHub for offline jar-side logging on your phone, keep it. Many growers use Mycro's free browser Grow Log alongside it to run the numbers — biological efficiency, contamination rate and cost per pound by species — and to handle the commercial side from a desktop. Nothing about Mycro requires you to stop using another app.</p>
 
     <h3 style="margin-top:22px">How much does Mycro cost compared to MycoHub?</h3>
-    <p>Mycro's free tools, including the Grow Log, calculators and guides, are free with no account. The full commercial platform is in Founding-Grower early access — a one-time $99 founding spot that locks in early-grower pricing. MycoHub is free with ads, a one-time $9.99 lifetime Starter tier, or Pro and Farm subscriptions ($29.99 and $89.99 per year). They price differently because they are built for different growers: MycoHub for the offline hobby phone user, Mycro for the small commercial gourmet farm.</p>
+    <p>Mycro's free tools, including the Grow Log, calculators and guides, are free with no account. A one-time $99 Founding Grower spot adds a sign-in account, earlier versions of your log and a weekly email, and locks in founder pricing. MycoHub is free with ads, a one-time $9.99 lifetime Starter tier, or Pro and Farm subscriptions ($29.99 and $89.99 per year). They price differently because they are built for different growers: MycoHub for the offline hobby phone user, Mycro for the small commercial gourmet farm.</p>
     <p class="disclaimer" style="margin-top:20px">Comparison reflects publicly available information about
       MycoHub at the time of writing and may not capture every feature or recent change — verify current
       details on the vendor's own site. Mycro is for legal culinary &amp; medicinal mushroom cultivation only.

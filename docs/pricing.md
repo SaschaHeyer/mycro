@@ -2,7 +2,7 @@
 
 Mycro is grow-operations software for small gourmet & functional mushroom farms (oyster, lion's mane, shiitake and similar culinary/medicinal species). It runs in any web browser — nothing to install. The free tools are live today, and so are sign-in accounts, which a one-time Founding Grower spot opens. The monthly Grower/Farm plans are not open yet.
 
-All prices in USD. Secure checkout by Stripe. Monthly-plan prices are targets and may change; the $99 Founding Grower price is live and locks whatever those rates become, for life. Last updated: 2026-12-21.
+All prices in USD. Secure checkout by Stripe. Monthly-plan prices are targets and may change; the $99 Founding Grower price is live and locks whatever those rates become, for life. Last updated: 2026-12-30.
 
 ## Free — $0
 - Price: **$0 / month**, no account required.
@@ -13,7 +13,7 @@ All prices in USD. Secure checkout by Stripe. Monthly-plan prices are targets an
 - Automatic backup: the log syncs itself to a private link you can open on any device, free, with no account.
 - Everything above stays free when the monthly plans open.
 
-## Grower — ~$12/month (early-access target) · most popular
+## Grower — ~$12/month (target price, not open yet) · most popular
 - Price: **~$12 / month**.
 - Everything in Free, plus:
 - A signed-in account: your log opens on any device from your email, no link to keep.
@@ -21,7 +21,7 @@ All prices in USD. Secure checkout by Stripe. Monthly-plan prices are targets an
 - A weekly email that reads your log and names what needs you (overdue blocks, unweighed harvests, unshaken grain).
 - History across seasons.
 
-## Farm — ~$24/month (early-access target)
+## Farm — ~$24/month (target price, not open yet)
 - Price: **~$24 / month**.
 - Everything in Grower, plus:
 - Several users on one farm log (whole-team access).

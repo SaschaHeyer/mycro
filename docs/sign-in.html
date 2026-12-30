@@ -30,7 +30,7 @@
 {"@type":"Question","name":"How do I log in to Mycro?","acceptedAnswer":{"@type":"Answer","text":"Enter the email address you paid with and we send you a one-time sign-in link, or use Continue with Google. There is no password to remember and none to reset. The link is valid for 30 minutes and works once. Once you are signed in, the session lasts 60 days on that device, and your grow log syncs to your account automatically on every change."}},
 {"@type":"Question","name":"Do I need an account to use the Mycro grow log?","acceptedAnswer":{"@type":"Answer","text":"No. The grow log, the culture library and all three calculators are free, uncapped and need no account. Your batches save in your own browser, and nothing is uploaded unless you ask for it. Accounts exist for Founding Growers who want the same log on every device under one identity, with earlier versions kept. Signing in is an option, never a step."}},
 {"@type":"Question","name":"I lost my Mycro grow log. How do I get it back?","acceptedAnswer":{"@type":"Answer","text":"If you emailed yourself a backup link, open that link on any device and your log is there. If you are a Founding Grower, sign in with the email you paid with and your log loads from your account, including earlier versions if you need to step back a day. If you did neither, the log lives only in the browser you used, so try the same browser on the same device."}},
-{"@type":"Question","name":"What does a Mycro account include?","acceptedAnswer":{"@type":"Answer","text":"An account ties your grow log to your email instead of to one browser, so the same batches and cultures are on your laptop and your phone. Every version is kept, so you can step back to an earlier day. You also get a weekly digest of what your own log says needs attention. Accounts are part of Founding Grower early access, a one-time 99 dollars, refundable any time."}}]}
+{"@type":"Question","name":"What does a Mycro account include?","acceptedAnswer":{"@type":"Answer","text":"An account ties your grow log to your email instead of to one browser, so the same batches and cultures are on your laptop and your phone. Every version is kept, so you can step back to an earlier day. You also get a weekly digest of what your own log says needs attention. Accounts come with a Founding Grower spot, a one-time 99 dollars, refundable any time."}}]}
 </script>
 <style>
 /* account bar — the same component the Grow Log and Culture Library use, so there is one
@@ -90,7 +90,7 @@
   <div class="nav-links">
     <a href="grow-log.html" class="hide-sm">Grow Log</a>
     <a href="fruiting-conditions.html" class="hide-sm">Fruiting Conditions</a>
-    <a href="/#waitlist" class="btn" style="padding:8px 16px;font-size:.92rem">Get early access</a>
+    <a href="/grow-log.html" class="btn" style="padding:8px 16px;font-size:.92rem">Free Grow Log</a>
   </div>
 </div></nav>
 
@@ -129,8 +129,8 @@
         <a href="#lost">below</a> for what to do next time.</li>
       <li><b>You are a Founding Grower.</b> Use the box above with the email address you paid
         with. Your log loads from your account, on any device, with earlier versions kept.</li>
-      <li><b>You want an account and do not have one.</b> Accounts are part of
-        <a href="/#founding">Founding Grower early access</a>, a one-time $99, refundable
+      <li><b>You want an account and do not have one.</b> Accounts come with
+        <a href="/#founding">a Founding Grower spot</a>, a one-time $99, refundable
         any time. It is honest to say the free tools are the same tools; what you are buying is the
         account, the sync, the kept versions and the weekly digest.</li>
     </ul>
@@ -178,7 +178,7 @@
     <p>An account ties your grow log to your email instead of to one browser, so the same batches
       and cultures are on your laptop and your phone. Every version is kept, so you can step back to
       an earlier day. You also get a weekly digest of what your own log says needs attention.
-      Accounts are part of Founding Grower early access, a one-time 99 dollars, refundable any
+      Accounts come with a Founding Grower spot, a one-time 99 dollars, refundable any
       time.</p>
 
     <p class="disclaimer" style="margin-top:26px">Mycro is for legal culinary and medicinal mushroom
@@ -199,7 +199,7 @@
      only because the tracker had not loaded yet, and an implementation that wrongly called
      openSignin() would look identical. The guarantee has to be the design, not the ordering. -->
 <script src="/track.js"></script>
-<script src="/account.js?v=21"></script>
+<script src="/account.js?v=22"></script>
 <script>
 /* This page IS the sign-in form, so the bar opens expanded rather than as the quiet one-line
    prompt the tools use (I97). It deliberately does NOT fire account_open_signin: that event

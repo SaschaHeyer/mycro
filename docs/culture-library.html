@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-28","url":"https://usemycro.com/culture-library.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-30","url":"https://usemycro.com/culture-library.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -55,7 +55,7 @@
   <div class="nav-links">
     <a href="/" class="hide-sm">Home</a>
     <a href="grow-log.html" class="hide-sm">Grow Log</a>
-    <a href="#waitlist" class="btn" style="padding:8px 16px;font-size:.92rem">Get early access</a>
+    <a href="/#pricing" class="btn" data-track="nav_pricing_click" style="padding:8px 16px;font-size:.92rem">Pricing</a>
   </div>
 </div>
 <div class="wrap toolswitch" aria-label="Switch tool"><a href="grow-log.html">🍄 Grow Log</a><a href="culture-library.html" aria-current="page">🧬 Culture Library</a><button type="button" class="navprint no-print" id="navPrint" title="Print labels: always here, however far down the page you are">🏷 Print</button></div>
@@ -292,7 +292,7 @@
       so a bad edit or an old phone's copy can be undone; sign-in on any device with no link to keep; and a
       weekly email when something in your log needs you, like a grain bag still waiting for its shake.</p>
     <p class="muted" style="margin:11px 0 0;font-size:.85rem">
-      <span data-ns="unlinked linked">Prefer to wait? <a href="#waitlist" id="nudgeWaitlist">Just join the free early-access list</a>,
+      <span data-ns="unlinked linked">Prefer to wait? <a href="#waitlist" id="nudgeWaitlist">Leave your email and we write when a new tool ships</a>,
       or <a href="/#founding" id="nudgeFounding" class="nudge-founding">become a Founding Grower ($99, refundable)</a>.</span>
       <button type="button" id="nudgeDismiss" aria-label="Dismiss"
         style="margin-left:8px;background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline">Dismiss</button>
@@ -301,13 +301,13 @@
 
   <!-- Waitlist CTA -->
   <div class="note" id="waitlist" style="margin-top:22px">
-    <b style="color:var(--ink)">This library lives in this one browser.</b> Mycro is the full version:
-    a real <b>account</b> you log into from any device, your whole chain from source to pack-out in one
-    place, cost per run against real yield, and contacts you can print on a delivery label. Join the
-    early-access list:
+    <b style="color:var(--ink)">This library lives in this one browser</b> (back it up once and it auto-syncs
+    to a private link). Everything on this page stays free. The paid plan adds a real <b>account</b>
+    you sign into from any device, earlier versions of your log you can restore, and a weekly email
+    that reads your log and says what needs you. Not now? Leave your email and we write when a new tool ships:
     <form class="waitlist" style="margin:14px 0 0;justify-content:flex-start" onsubmit="return mycroWaitlist(event)">
       <input type="email" name="email" placeholder="you@yourfarm.com" required aria-label="Email">
-      <button class="btn" type="submit">Get early access →</button>
+      <button class="btn" type="submit">Email me new tools →</button>
     </form>
     <p id="wl-msg" class="muted" style="margin-top:12px;display:none"></p>
     <p class="muted" style="margin-top:14px;font-size:.92rem;border-top:1px solid var(--line);padding-top:14px">
@@ -500,7 +500,7 @@
 <script src="/causes.js?v=2"></script>
 <script src="/lineclue.js?v=2"></script>
 <script src="/generation.js?v=1"></script>
-<script src="/account.js?v=21"></script>
+<script src="/account.js?v=22"></script>
 <script src="/pwa.js?v=1"></script>
 <script src="/nudge.js?v=2"></script>
 <script src="/scanfocus.js?v=1"></script>

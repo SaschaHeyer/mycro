@@ -201,7 +201,7 @@
     if (el('acctNew')) el('acctNew').style.display = 'none';      // the refusal carries the same offer; say it once
     box.insertAdjacentHTML('beforeend',
       '<div class="acctHint" id="acctGated" style="color:var(--ink)">' +
-      '<p style="margin:0"><b>Accounts are Founding Grower early access.</b> ' +
+      '<p style="margin:0"><b>Accounts come with a Founding Grower spot.</b> ' +
       (emailed ? 'We\'ve emailed you the details. ' : '') +
       'Everything you\'re using stays free and uncapped either way: the grow log, the culture ' +
       'library and the calculators' +
