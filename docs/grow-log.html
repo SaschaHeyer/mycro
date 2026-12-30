@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-28","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-30","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -193,7 +193,7 @@
     </div>
     <div style="overflow-x:auto">
       <table class="strain" id="pickTable">
-        <thead><tr><th>Week and species</th><th>Picked</th><th>Flushes</th></tr></thead>
+        <thead><tr><th>Week and species</th><th>Picked</th><th>Harvests</th></tr></thead>
         <tbody id="pickBody"></tbody>
       </table>
     </div>
@@ -1445,8 +1445,8 @@ function savedFlushSlip(b){
 }
 function slipReason(sl){
   return sl.cap.dry
-    ? 'more than twice the '+fmtWt(sl.cap.dry)+' of dry substrate this run grew on, which no flush weighs'
-    : 'more than ten times your usual flush of about '+fmtWt(sl.cap.med);
+    ? 'more than twice the '+fmtWt(sl.cap.dry)+' of dry substrate this run grew on, which no single harvest weighs'
+    : 'more than ten times your usual harvest of about '+fmtWt(sl.cap.med);
 }
 function fmtSlipAlt(a){ return a.word==='g' ? (+a.g.toFixed(1))+' g' : (+(a.g/OZ).toFixed(2))+' oz'; }
 function slipHintHtml(sl){
@@ -1608,20 +1608,38 @@ function beOf(b){ var totalDry=b.dryG*b.blocks; return (b.stage==='harvested' &&
    (b) a published range counts EVERY flush. After ONE flush the number is still open (I65: a
        grower who logged flush 1 saw an artificially low BE), so a single-flush batch below the
        range is never called "below"; it is told the range and that the next flush is still to
-       come. Only a batch with two or more flushes logged can read as below.
+       come. A LOGGED WEIGHT IS A PICK, NOT A FLUSH (I229): a farm picks one flush over several
+       days, so its bags reached "flush 10" and two picks a day apart read as "below over 2
+       flushes" while the first flush was still coming off. The log cannot see where one flush
+       ends, so it never counts flushes: picks that all fall inside FIRST_FLUSH_DAYS are treated as
+       possibly one flush and the number stays open; after that the card says how many harvests
+       over how many days. A bag marked finished is final and is read as it stands. A pick with no day cannot prove that, so it reads as before.
    (c) it is a sentence in the BE line, never a flag (`.flag` is the overdue colonisation
        warning, which is a problem to act on; this is context to read). */
 function beRangeOf(b){ var sp=SPECIES[b.species]; return (sp && sp.be && sp.beText) ? {lo:sp.be[0], hi:sp.be[1], text:sp.beText, label:sp.label} : null; }
-function flushCount(b){ return (b.flushes && b.flushes.length) ? b.flushes.length : 1; }
+function pickCount(b){ return (b.flushes && b.flushes.length) ? b.flushes.length : 1; }
+var FIRST_FLUSH_DAYS = 7;    // the guides give a block about a week of rest before it fruits again
+/* Days from the first pick to the last, both counted. null when any pick has no day. */
+function pickSpan(b){
+  var d=flushDays(b); if(!d.length || !d.every(isIsoDay)) return null;
+  d=d.slice().sort();
+  return Math.round((Date.parse(d[d.length-1])-Date.parse(d[0]))/864e5)+1;
+}
+function picksText(b){
+  var n=pickCount(b), sp=pickSpan(b);
+  return countWord(n,'harvest')+(n<2 || sp==null ? '' : sp===1 ? ' on one day' : ' over '+sp+' days');
+}
 function beContext(b){
   var be=beOf(b), r=beRangeOf(b);
   if(be==null || !r) return '';
-  var n=flushCount(b);
+  var n=pickCount(b), span=pickSpan(b);
   var pub=r.text+' published for '+r.label;
   if(be>=r.lo && be<=r.hi) return 'Within the '+pub+'.';
   if(be>r.hi) return 'Above the '+pub+'.';
-  if(n<2) return 'Published range for '+r.label+': '+r.text+', counted over every flush. This is one flush, so the number is still open; log the next flush before reading it as low.';
-  return 'Below the '+pub+' over '+n+' flushes. <a href="guides/biological-efficiency.html#be-calc">What moves it</a>.';
+  var open=!isFinishedRun(b);      // the grower said nothing more is coming: the number is final
+  if(open && n<2) return 'Published range for '+r.label+': '+r.text+', counted over every flush. This is one harvest, so the number is still open; log the next one before reading it as low.';
+  if(open && span!=null && span<=FIRST_FLUSH_DAYS) return 'Published range for '+r.label+': '+r.text+', counted over every flush. These '+picksText(b)+' may all be the first flush, so the number is still open.';
+  return 'Below the '+pub+' after '+picksText(b)+'. <a href="guides/biological-efficiency.html#be-calc">What moves it</a>.';
 }
 var FRUIT_QUIET_DAYS = 28;   // twice the 14 days the fruiting flag already uses; server/digest.js mirrors it
 function fruitingQuiet(b){
@@ -2273,9 +2291,9 @@ function renderPicks(){
   }).join('');
   var all=r.weeks.reduce(function(a,w){ return a+w.g; },0);
   $('pickLead').textContent = fmtWt(all)+' picked over '+r.weeks.length+' week'+(r.weeks.length===1?'':'s')+' with a harvest, from your own log';
-  var note='Weeks run Monday to Sunday. Each flush counts in the week of the day you picked it, which you set as you log it.';
+  var note='Weeks run Monday to Sunday. Each harvest counts in the week of the day you picked it, which you set as you log it.';
   if(r.weeks.length>shown.length) note+=' Showing the latest '+shown.length+' weeks.';
-  if(r.undated.n) note+=' <b>'+r.undated.n+' earlier flush'+(r.undated.n===1?'':'es')+' ('+fmtWt(r.undated.g)+')</b> '+
+  if(r.undated.n) note+=' <b>'+r.undated.n+' earlier harvest'+(r.undated.n===1?'':'s')+' ('+fmtWt(r.undated.g)+')</b> '+
     (r.undated.n===1?'has':'have')+' no day and '+(r.undated.n===1?'is':'are')+' not in this table: open <b>Edit weights</b> on the batch to add one.';
   $('pickNote').innerHTML = note;
   panel.style.display='block';
@@ -2984,8 +3002,8 @@ function actionsHtml(b){
   if(editingYieldId===b.id && yieldMode==='edit') return flushEditHtml(b);
   if(editingYieldId===b.id){
     var n=(b.flushes||[]).length;
-    var lbl = 'Fresh yield — flush '+(n+1)+' ('+unit+')';
-    var btn = n?'Add flush':'Save harvest';
+    var lbl = (n?'Fresh yield, harvest '+(n+1):'Fresh yield')+' ('+unit+')';
+    var btn = n?'Add harvest':'Save harvest';
     return '<form class="yieldForm" data-id="'+esc(b.id)+'" onsubmit="return saveYield(event,\''+b.id+'\')">'+
       '<label class="yl">'+lbl+' '+
       '<input id="yieldInput" type="number" step="any" min="0" autocomplete="off" required></label>'+
@@ -3014,7 +3032,7 @@ function actionsHtml(b){
     if(b.stage==='harvested'){
       extra = (isFinishedRun(b)
                 ? '<button class="mini" data-act="undone" data-id="'+b.id+'">↺ Not finished</button>'
-                : '<button class="mini solid" data-act="logflush" data-id="'+b.id+'">+ Log another flush</button>'+
+                : '<button class="mini solid" data-act="logflush" data-id="'+b.id+'">+ Log another harvest</button>'+
                   '<button class="mini" data-act="done" data-id="'+b.id+'">✓ Bag finished</button>')+
               '<button class="mini" data-act="edityield" data-id="'+b.id+'">Edit '+((b.flushes||[]).length>1?'weights':'weight')+'</button>'+
               '<button class="mini" data-act="deliver" data-id="'+b.id+'">📦 Deliver</button>';
@@ -3070,7 +3088,7 @@ function batchHtml(b){
              (isFinishedRun(b) ? ' · <b>bag finished '+esc(fmtDay(b.doneAt))+'</b>' : '');
   var fl=(b.flushes||[]);
   var flushLine = fl.length>1
-    ? '<div class="flushline">'+fl.length+' flushes: '+fl.map(function(x,i){
+    ? '<div class="flushline">'+picksText(b)+': '+fl.map(function(x,i){
         var d=flushDay(b,i); return fmtWt(x)+(d?' <span class="flushday">('+esc(fmtDay(d))+')</span>':'');
       }).join(' + ')+'</div>'
     : (fl.length===1 && flushDay(b,0) ? '<div class="pickline">Picked '+esc(fmtDay(flushDay(b,0)))+'</div>' : '');
@@ -3166,7 +3184,7 @@ function batchHtml(b){
   }
   var sf = savedFlushSlip(b);                                            // (I190)
   if(sf){
-    culLine += '<div class="culline fslip"><b class="culbad">⚠ '+(sf.n>1?'Flush '+(sf.i+1)+' reads ':'The harvest reads ')+fmtWt(sf.g)+', '+slipReason(sf)+'.</b> '+
+    culLine += '<div class="culline fslip"><b class="culbad">⚠ '+(sf.n>1?'Harvest '+(sf.i+1)+' reads ':'The harvest reads ')+fmtWt(sf.g)+', '+slipReason(sf)+'.</b> '+
       (sf.alts.length ? 'If it was typed in '+sf.alts.map(function(a){ return a.word==='g'?'grams':'ounces'; }).join(' or ')+', it was '+
         sf.alts.map(function(a){ return fmtSlipAlt(a); }).join(' or ')+'. ' : '')+
       'Biological efficiency, the weekly pick and every total count it as it reads now. '+
@@ -3390,7 +3408,7 @@ function roundRuns(){
 }
 function roundRowHtml(b){
   var n=(b.flushes||[]).length, last=n ? b.flushes[n-1] : null, d=lastPickDay(b);
-  var info = speciesLabel(b)+' · flush '+(n+1)+(n && last!=null ? ' · last '+fmtWt(last)+(d && n ? ' on '+d : '') : ' · first harvest');
+  var info = speciesLabel(b)+(n ? ' · '+countWord(n,'harvest')+' so far' : '')+(n && last!=null ? ' · last '+fmtWt(last)+(d && n ? ' on '+d : '') : ' · first harvest');
   var v=Object.prototype.hasOwnProperty.call(roundVals,b.id) ? roundVals[b.id] : '';
   return '<div class="roundRow" data-id="'+esc(b.id)+'"><label><span class="rname"><b translate="no">'+esc(b.name)+'</b> <span class="muted">'+esc(info)+'</span></span>'+
     '<input class="roundInput" type="number" step="any" min="0" inputmode="decimal" autocomplete="off" data-id="'+esc(b.id)+'" value="'+esc(v)+'" aria-label="'+esc(b.name)+' weight in '+unit+'"> '+unit+'</label>'+
@@ -3416,7 +3434,7 @@ function roundHtml(q){
   if(quiet.length===shown.length) quiet=[];               // nothing else to list: a fold would look empty
   var main=shown.filter(function(b){ return quiet.indexOf(b)<0; });
   return '<form id="roundForm" class="roundForm note" onsubmit="return saveRound(event)">'+
-    '<p style="margin:0 0 8px"><b>🧺 Harvest round.</b> Type what came off each bag in '+unit+' and leave the rest empty. One save adds a flush to every bag with a number.</p>'+
+    '<p style="margin:0 0 8px"><b>🧺 Harvest round.</b> Type what came off each bag in '+unit+' and leave the rest empty. One save adds a harvest to every bag with a number.</p>'+
     (roundFrom ? '<p id="roundBack" style="margin:0 0 8px"><b>'+esc(roundFrom)+'</b> Not saved yet. Check the picked-on day, then save.</p>' : '')+
     '<label class="yl">Picked on <input id="roundDay" type="date" value="'+esc(roundDay||today())+'" max="'+today()+'"></label>'+
     (shown.length ? main.map(roundRowHtml).join('') : '<p class="note">No bag in the round matches that. Clear Find to see all '+runs.length+'.</p>')+
@@ -3650,14 +3668,14 @@ function flushEditHtml(b){
   var fl=Array.isArray(b.flushes)&&b.flushes.length ? b.flushes : [b.yieldG||0];
   return '<form class="yieldForm flushEdit" data-id="'+esc(b.id)+'" oninput="this.querySelector(\'.flushInput\').setCustomValidity(\'\')" onsubmit="return saveFlushEdit(event,\''+b.id+'\')">'+
     fl.map(function(g,i){
-      return '<label class="yl">'+(fl.length>1?'Flush '+(i+1):'Fresh yield')+' ('+unit+') '+
+      return '<label class="yl">'+(fl.length>1?'Harvest '+(i+1):'Fresh yield')+' ('+unit+') '+
         '<input'+(i===0?' id="yieldInput"':'')+' class="flushInput" type="number" step="any" min="0" autocomplete="off" value="'+flushInputValue(g)+'">'+
-        ' <input class="flushDate" type="date" aria-label="Day '+(fl.length>1?'flush '+(i+1):'this')+' was picked" value="'+(flushDay(b,i)||'')+'" max="'+today()+'"></label>'+
+        ' <input class="flushDate" type="date" aria-label="Day '+(fl.length>1?'harvest '+(i+1):'this')+' was picked" value="'+(flushDay(b,i)||'')+'" max="'+today()+'"></label>'+
         '<span class="hint flushSlip" style="display:none"></span>';
     }).join('')+
     '<button class="mini solid" type="submit">Save</button>'+
     '<button class="mini ghosty" type="button" data-act="cancelYield">Cancel</button>'+
-    (fl.length>1?'<p class="hint flushEditHint">Empty a box to remove that flush. New weights go in with + Log another flush. The date is the day it was picked.</p>':'')+
+    (fl.length>1?'<p class="hint flushEditHint">Empty a box to remove that harvest. New weights go in with + Log another harvest. The date is the day it was picked.</p>':'')+
     '</form>';
 }
 function saveFlushEdit(e,id){
