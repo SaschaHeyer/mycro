@@ -20,9 +20,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Grow Log">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-30","url":"https://usemycro.com/culture-library.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Culture Library","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free mushroom traceability software and culture library. It records where each culture came from and follows it through petri dish, liquid culture, grain spawn and finished blocks, so a contamination can be traced back through the whole chain in both directions.","dateModified":"2026-12-31","url":"https://usemycro.com/culture-library.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -37,6 +37,10 @@
 {"@type":"Question","name":"When should you shake a jar of grain spawn?","acceptedAnswer":{"@type":"Answer","text":"Shake a grain spawn jar once the mycelium has colonised roughly 20 to 30 percent of the grain — enough growth that it can recover quickly, but early enough that redistributing it still saves you weeks. Shaking breaks the colonised grain apart and spreads those pieces through the rest of the jar, giving the mycelium many new starting points instead of one advancing front. Shake too early and a thin culture may not recover; shake too late and you gain little, because the jar is nearly run anyway. The right day depends on your grain, jar size and room temperature, so the useful number is your own: the free Mycro culture library records the shake as a dated milestone on every grain jar, alongside the day it was made and the day it finished, and once you have shaken two jars of a species it shows the day you usually shake rather than a figure from a book."}},
 {"@type":"Question","name":"How do I clear finished cultures without losing the traceback?","acceptedAnswer":{"@type":"Answer","text":"Archive them rather than delete them. A used-up grain spawn jar is still the parent of every block that came off it, so deleting it silently breaks the contamination traceback — flag a plate later and it will report that nothing downstream was affected, which reads as good news rather than a missing link. In the free Mycro culture library, archiving a finished culture or a whole source takes it out of the tree, the counts, the working clock and the strain table while keeping every code, date and link intact, and one click brings it back. Archiving a finished culture that live work still hangs off is refused for the same reason."}},
 {"@type":"Question","name":"How long should a petri dish, liquid culture or grain spawn jar take to colonise?","acceptedAnswer":{"@type":"Answer","text":"As a rough orientation, a petri dish or a liquid culture is usually fully colonised in about 7 to 14 days and a grain spawn jar in about 14 to 21 days, but the real answer depends heavily on species, temperature and how well the culture was agitated — shiitake runs far slower than oyster. That is why the free Mycro culture library treats those windows as orientation only and never calls a culture late against them: it lists every live culture with a day count running from the date you made it, and once you have recorded the finish date of two cultures of the same species and type it starts flagging a slow one against your own average instead of a published figure."}}]}
+</script>
+<script>
+/* A device that holds the grower's own work opens without the introduction (I230, start.js). */
+try{ if(localStorage.getItem('mycro_growlog_own')==='1') document.documentElement.classList.add('has-own'); }catch(e){}
 </script>
 <script src="/visit.js" defer></script>
 <style>
@@ -61,10 +65,17 @@
 <div class="wrap toolswitch" aria-label="Switch tool"><a href="grow-log.html">🍄 Grow Log</a><a href="culture-library.html" aria-current="page">🧬 Culture Library</a><button type="button" class="navprint no-print" id="navPrint" title="Print labels: always here, however far down the page you are">🏷 Print</button></div>
 </nav>
 
-<header class="wrap" style="padding:40px 20px 6px;max-width:820px">
-  <span class="eyebrow" style="display:inline-block;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:.82rem;padding:6px 13px;border-radius:999px;margin-bottom:14px">🧬 Free tool · no sign-up · saved on your device</span>
+<header class="wrap toolhead" style="padding:40px 20px 6px;max-width:820px">
+  <span class="eyebrow intro" style="display:inline-block;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:.82rem;padding:6px 13px;border-radius:999px;margin-bottom:14px">🧬 Free tool · no sign-up · saved on your device</span>
   <h1>Mushroom Culture Library</h1>
-  <p class="muted" style="font-size:1.12rem">A grow log starts at the block. Production starts much
+  <!-- The way into the tool, on the first screen (I230, start.js). -->
+  <div id="startBar" class="startbar no-print">
+    <button type="button" class="btn" data-start="add"><span class="s-new">＋ Log your first source</span><span class="s-own">＋ Log a source</span></button>
+    <button type="button" class="btn secondary" data-start="list"><span class="s-new">See the example cultures</span><span class="s-own">🧬 Your cultures</span></button>
+    <button type="button" class="startabout" data-start="about">About this page</button>
+    <p class="muted s-new">You are in the app. The cultures below are examples; yours go into the same tree, and you can remove ours with one click.</p>
+  </div>
+  <p class="muted intro" style="font-size:1.12rem">A grow log starts at the block. Production starts much
     earlier. Log where a culture <b>came from</b>, then follow it down the chain —
     <b>source → petri dish → liquid culture → grain spawn → block</b>. Every culture gets a tracking
     code derived from its parent, so when a contaminant turns up you can see, in one click,
@@ -73,11 +84,11 @@
   <!-- Answer capsule (AEO, I82). A self-contained ~50-word answer to this page's core question,
        placed high on the page because that is the unit an answer engine lifts and attributes.
        Every number in it matches the page below. If one changes, change it here first. -->
-  <p id="answer" class="note" style="font-size:1.02rem;line-height:1.65">
+  <p id="answer" class="note intro" style="font-size:1.02rem;line-height:1.65">
     <b style="color:var(--ink)">Mushroom traceability means being able to follow any block back to the culture and the source it came from.</b> The free Mycro Culture Library does that in a browser: every culture takes a tracking code derived from its parent, so flagging one contaminated plate lists every grain jar or bag and every batch descended from it. No account.
   </p>
 
-  <p class="muted" style="font-size:.98rem;margin-top:-4px">It shares the same storage as the free
+  <p class="muted intro" style="font-size:.98rem;margin-top:-4px">It shares the same storage as the free
     <a href="grow-log.html">Grow Log</a>, so a grain spawn jar links straight to the blocks made from
     it — and the yield those blocks produced. Starts with a sample library so you can see how it
     works; clear it anytime.</p>
@@ -506,6 +517,7 @@
 <script src="/scanfocus.js?v=1"></script>
 <script src="/logsync.js?v=4"></script>
 <script src="/translated.js?v=2"></script>
+<script src="/start.js?v=1"></script>
 <script>
 /* ---------- Mycro Culture Library — no backend, localStorage only ----------
    SHARES the grow log's state object (same KEY) so a grain spawn jar and the blocks
@@ -2197,7 +2209,7 @@ function renderBook(){
     $('f-contact').value=[c.phone,c.email].filter(Boolean).join(' · ');
   });
 })();
-function paint(){ if(copyNote) copyNote.paint(); render(); renderSummary(); renderSampleNote(); renderShelf(); renderWork(); renderRisk(); renderGrainHint(); renderGrains(); renderStrains(); renderArchive(); renderBook(); }
+function paint(){ if(copyNote) copyNote.paint(); render(); renderSummary(); renderSampleNote(); if(startBar) startBar.paint(); renderShelf(); renderWork(); renderRisk(); renderGrainHint(); renderGrains(); renderStrains(); renderArchive(); renderBook(); }
 
 /* ---- actions ---- */
 function setKind(k){
@@ -2959,6 +2971,15 @@ paint();
 function ownWorkCount(){
   return window.MycroSamples ? MycroSamples.ownTotal(state) : (state.cultures||[]).length;
 }
+/* The start bar under the title (I230, start.js): the way to the form and the tree. */
+var startBar=window.MycroStart && MycroStart.init({
+  page:'library',
+  own:function(){ return ownWorkCount(); },
+  form:function(){ return $('addSourceForm').closest('.panel'); },
+  field:function(){ return $('f-species'); },
+  list:function(){ var f=$('libFind'); return f && f.offsetParent ? f.parentNode : $('tree'); }
+});
+if(startBar) startBar.paint();
 /* On Google Translate's copy of this page the log lives at another address (I227, translated.js). */
 var copyNote=window.MycroTranslated && MycroTranslated.init({
   page:'/culture-library.html',
