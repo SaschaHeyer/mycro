@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4C9 4 4 9 4 15h24C28 9 23 4 16 4Z' fill='%23C2702B'/%3E%3Crect x='12' y='14' width='8' height='14' rx='3' fill='%23E8DcC8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css?v=2">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2026-12-31","url":"https://usemycro.com/grow-log.html"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mycro Grow Log","creator":{"@type":"Person","name":"Sascha Heyer","url":"https://usemycro.com/#about"},"applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free mushroom growing app and grow-log software that runs in a web browser with nothing to install. It follows each batch from inoculation through colonization, fruiting and harvest, and computes biological efficiency, days-in-stage and contamination rate automatically.","dateModified":"2027-01-02","url":"https://usemycro.com/grow-log.html"}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -453,8 +453,12 @@ try{ if(localStorage.getItem('mycro_growlog_own')==='1') document.documentElemen
           <input id="f-speciesName" type="text" maxlength="40" placeholder="Which species? e.g. Snow Oyster" autocomplete="off" style="display:none;margin-top:6px">
           <span id="f-speciesHint" class="hint" style="display:none">Printed on your labels and used to rank this strain on its own.</span></div>
         <div class="field"><label>Dry substrate per block <span id="u-dry" class="hint"></span></label>
-          <input id="f-dry" type="number" step="any" min="0" value="5">
-          <span class="hint">Dry weight, before water. Used for biological efficiency.</span>
+          <input id="f-dry" type="number" step="any" min="0" value="2">
+          <span class="hint">Dry weight, before water. A 5 lb (2.3 kg) block holds about 2 lb (0.9 kg) dry.</span>
+          <details class="wetcalc hint" data-for="f-dry"><summary>I only know the finished block's weight</summary>
+            <label>Finished block <span class="wetUnit"></span> <input class="wetW" type="number" step="any" inputmode="decimal" autocomplete="off"></label>
+            <label>Water in it % <input class="wetM" type="number" step="any" inputmode="decimal" value="60" autocomplete="off"></label>
+            <span class="wetOut" role="status"></span></details>
           <span id="f-dryHint" class="hint" style="display:none;color:#a14b00"></span></div>
         <div class="field"><label>Number of blocks / bags</label>
           <input id="f-blocks" type="number" step="1" min="1" value="20"></div>
@@ -1152,6 +1156,50 @@ function renderSpHint(){
     '. The card says which, and fixes it in one click.';
   el.style.display='block';
 }
+/* A "5 LB BLOCK" IS ITS WET WEIGHT (I232). This form opened on 5 lb DRY, so a grower with ordinary
+   5 lb blocks who left it alone, or who typed what the bag says, got a biological efficiency 2.5
+   times too low and was told their strain was below the published range. So:
+   (a) the form opens on 2 lb, what a 5 lb block holds, or on the grower's own last run;
+   (b) a weight the grower typed (or a calculator handed over) is never replaced;
+   (c) the wet weight can be typed instead, and the dry weight is worked out in front of them;
+   (d) only the dry weight is stored, so every reader of dryG is unchanged. */
+var dryTouched=false;
+function lastOwnDryG(){
+  for(var i=state.batches.length-1;i>=0;i--){
+    var b=state.batches[i];
+    if(!isSeededBatch(b) && b.dryG>0) return b.dryG;
+  }
+  return null;
+}
+function dryInputValue(g){ return String(+(unit==='lb' ? g/LB : g/1000).toFixed(3)); }
+function prefillDry(){
+  var el=$('f-dry'), g=lastOwnDryG();
+  if(!el || dryTouched || g==null) return;                                // (b)
+  el.value=dryInputValue(g);
+}
+function dryFromWet(wet, moist){
+  if(!(wet>0) || !(moist>=0 && moist<95)) return null;
+  return wet*(1-moist/100);
+}
+function paintWet(box){
+  var wet=parseFloat(box.querySelector('.wetW').value), m=parseFloat(box.querySelector('.wetM').value);
+  var out=box.querySelector('.wetOut'), dry=dryFromWet(wet,m), target=$(box.getAttribute('data-for'));
+  if(dry==null || !target){ out.textContent=''; return; }
+  target.value=String(+dry.toFixed(3));
+  out.textContent='= '+fmtWt(gFromInput(dry))+' dry, filled in.';
+  target.dispatchEvent(new Event('input',{bubbles:true}));
+}
+var wetCounted=false;
+document.addEventListener('input',function(e){
+  var t=e.target; if(!t || !t.closest) return;
+  if(t.id==='f-dry') dryTouched=true;
+  var box=t.closest('.wetcalc'); if(!box) return;
+  paintWet(box);
+  if(!wetCounted && box.querySelector('.wetOut').textContent){
+    wetCounted=true;
+    if(window.track) try{ track('growlog_wet_weight',{form:box.getAttribute('data-for')==='editDry'?'edit':'add'}); }catch(_){}
+  }
+});
 // Runs whose per-block weight reads as the whole order (I166), named at the top like I164's.
 function renderWtHint(){
   var el=$('wtHint'); if(!el) return;
@@ -1652,7 +1700,18 @@ function beContext(b){
   var open=!isFinishedRun(b);      // the grower said nothing more is coming: the number is final
   if(open && n<2) return 'Published range for '+r.label+': '+r.text+', counted over every flush. This is one harvest, so the number is still open; log the next one before reading it as low.';
   if(open && span!=null && span<=FIRST_FLUSH_DAYS) return 'Published range for '+r.label+': '+r.text+', counted over every flush. These '+picksText(b)+' may all be the first flush, so the number is still open.';
-  return 'Below the '+pub+' after '+picksText(b)+'. <a href="guides/biological-efficiency.html#be-calc">What moves it</a>.';
+  return 'Below the '+pub+' after '+picksText(b)+'. <a href="guides/biological-efficiency.html#be-calc">What moves it</a>.'+wetBlockNote(b, be, r);
+}
+/* A yield below the range with a heavy dry weight is often a finished block's weight typed as dry
+   (I232). Asked only when reading it as wet (60% water) would put the run INSIDE its
+   published range, and only from 4 lb up: real dry weights below that are common.
+   A question, never a change. */
+var WET_ASK_G = 4*453.59237;
+function wetBlockNote(b, be, r){
+  if(isSeededBatch(b) || !(b.dryG>=WET_ASK_G-1)) return '';
+  var asWet=be/0.4;
+  if(asWet<r.lo || asWet>r.hi) return '';
+  return ' <span class="wetask">Is '+fmtWt(b.dryG)+' what a finished block weighs? Then about '+fmtWt(b.dryG*0.4)+' of it is dry and this run reads '+Math.round(asWet)+'%. <button class="mini" type="button" data-act="edit" data-id="'+esc(b.id)+'">Edit the batch</button></span>';
 }
 var FRUIT_QUIET_DAYS = 28;   // twice the 14 days the fruiting flag already uses; server/digest.js mirrors it
 function fruitingQuiet(b){
@@ -2817,6 +2876,10 @@ function editFormHtml(b){
     '<label class="yl">Batch number<input id="editCode" type="text" maxlength="24" value="'+esc(b.code||'')+'" placeholder="optional" autocomplete="off"></label>'+
     '<label class="yl">Blocks / bags<input id="editBlocks" type="number" step="1" min="1" value="'+b.blocks+'"></label>'+
     '<label class="yl">Dry substrate each ('+unit+')<input id="editDry" type="number" step="any" min="0" value="'+(+dry.toFixed(3))+'"></label>'+
+    '<details class="wetcalc hint" data-for="editDry"><summary>I only know the finished block\'s weight</summary>'+
+      '<label>Finished block <span class="wetUnit">('+unit+')</span> <input class="wetW" type="number" step="any" inputmode="decimal" autocomplete="off"></label>'+
+      '<label>Water in it % <input class="wetM" type="number" step="any" inputmode="decimal" value="60" autocomplete="off"></label>'+
+      '<span class="wetOut" role="status"></span></details>'+
     '<label class="yl">Spawned on<input id="editDate" type="date" value="'+esc(b.inoculatedOn)+'"></label>'+
     '<label class="yl" style="min-width:170px">Spawn source<input id="editSupplier" type="text" maxlength="40" list="supplierList" value="'+esc(b.supplier||'')+'" placeholder="'+esc(!b.supplier && supplierOf(b) ? supplierOf(b)+(supplierParent(b) ? ' (from its parent)' : ' (from its culture\'s source)') : 'optional')+'" autocomplete="off"></label>'+
     '<label class="yl">Generation<input id="editGen" type="number" step="1" min="0" max="99" inputmode="numeric" value="'+(MycroGen.clean(b.gen)==null?'':MycroGen.clean(b.gen))+'" placeholder="'+(genDerived(b)!=null ? genDerived(b)+' (from its culture)' : 'optional')+'" autocomplete="off"></label>'+
@@ -3229,6 +3292,7 @@ function paint(){
   if(copyNote) copyNote.paint();
   syncUnit();
   setUnitLabels();
+  prefillDry();
   renderSummary();
   renderStrains();
   renderPicks();
@@ -3912,7 +3976,10 @@ document.querySelectorAll('#costGroupToggle button').forEach(function(bt){
 })();
 
 /* ---- unit toggle ---- */
-function setUnitLabels(){ $('u-dry').textContent='('+unit+')'; }
+function setUnitLabels(){
+  $('u-dry').textContent='('+unit+')';
+  var w=document.querySelector('#addForm .wetUnit'); if(w) w.textContent='('+unit+')';
+}
 /* The lb/kg choice is the grower's own and lives in THEIR document (I131), like the currency,
    so it survives a reload and follows a restore link to the phone. It used to be a page
    variable that reset to lb on every visit, so a grower who weighs in kg had to remember to
@@ -3934,6 +4001,8 @@ function syncUnit(){
     var g = unit==='lb' ? v*LB : v*1000;
     el.value = String(Math.round((u==='lb' ? g/LB : g/1000)*100)/100);
   });
+  // A finished weight typed beside it is in the old unit: clear it, the dry weight above was converted.
+  var ww=document.querySelector('#addForm .wetW'); if(ww){ ww.value=''; document.querySelector('#addForm .wetOut').textContent=''; }
   if(roundOpen){ roundVals=convertRoundVals(roundVals, unit, u); unit = u; writeRoundDraft(); }
   unit = u;
   document.querySelectorAll('#unitToggle button').forEach(function(x){x.classList.toggle('active',x.dataset.unit===unit);});
@@ -5256,7 +5325,7 @@ render();
     if(isFinite(n) && n>=1 && n<=10000){ $('f-blocks').value=String(n); filled.push('blocks'); }
     var g=parseFloat(qs.get('dryG'));
     if(isFinite(g) && g>0 && g<=100000){
-      $('f-dry').value=String(Math.round((unit==='lb' ? g/LB : g/1000)*100)/100); filled.push('dry');
+      $('f-dry').value=String(Math.round((unit==='lb' ? g/LB : g/1000)*100)/100); dryTouched=true; filled.push('dry');
     }
     // An inoculation day handed over by the timeline planner on the how-long guide (I214).
     var dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(qs.get('date')||'');
@@ -5276,7 +5345,7 @@ render();
       note.style.cssText='margin:0 0 12px;font-size:.92rem';
       $('addForm').insertBefore(note,$('addForm').firstChild);
     }
-    note.textContent=viaTimeline ? 'Filled in from the timeline planner. Give it a name, add the dry weight and block count, and press Add batch. Nothing is saved until you do.' : 'Filled in from your Grow Calculator batch. Give it a name, check the inoculation date, and press Add batch. Nothing is saved until you do.';
+    note.textContent=viaTimeline ? 'Filled in from the timeline planner. Give it a name, check the dry weight and block count, and press Add batch. Nothing is saved until you do.' : 'Filled in from your Grow Calculator batch. Give it a name, check the inoculation date, and press Add batch. Nothing is saved until you do.';
     $('addForm').scrollIntoView({behavior:'smooth',block:'center'});
     // track.js is deferred and loads after this inline script: resolve it at event time.
     (function fire(tries){
@@ -5338,6 +5407,11 @@ table.strain td.pub{color:var(--muted);white-space:nowrap}
 .bactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .field label.usedup{margin-top:8px;font-weight:400;font-size:.88rem;display:flex;gap:8px;align-items:flex-start;text-transform:none;letter-spacing:0;cursor:pointer}
 .field label.usedup input{margin-top:3px;width:auto}
+.wetcalc{margin-top:6px;font-size:.86rem;color:var(--muted);flex-basis:100%}
+.wetcalc summary{cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:2px}
+.wetcalc label,.field .wetcalc label{display:inline-flex;align-items:center;gap:6px;margin:6px 12px 0 0;font-weight:400;font-size:.86rem;text-transform:none;letter-spacing:0}
+.wetcalc input,.field .wetcalc input{width:84px}
+.wetcalc .wetOut{display:block;margin-top:6px;color:var(--ink);font-weight:600}
 .field .linewarn{margin-top:8px;padding:8px 10px;border-left:3px solid #c2410c;background:#fff7ed;color:#3b2a1a;font-size:.86rem;line-height:1.45}
 .field .linewarn .culbad{color:#9a3417}
 .namehint{margin-top:6px;font-size:.84rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
